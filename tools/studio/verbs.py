@@ -2141,4 +2141,22 @@ def remove_image(item: str, name: str) -> dict:
     dest = bin_ / f.name
     shutil.move(str(f), str(dest))
     record("remove_image", [], [{"from": rel(f), "to": rel(dest)}])
+    # AND `zola serve` HAS TO BE TOLD. It watches modification times, and
+    # a photograph that LEAVES the folder changes nobody's: the content
+    # file is untouched, so the preview went on serving a picture that is
+    # in the bin. She threw one away, the panel said jetée, and the page
+    # still showed it until she quit and ran preview.command again —
+    # which reads as the panel not having done anything.
+    #
+    # Proven on Bernardo's own running preview: his page served thirteen
+    # photographs while a fresh build served twelve, and this line took
+    # it to twelve without a restart. See nudge(), which exists for the
+    # same blind spot in `move`.
+    #
+    # ponytail: the other verbs that bin a file all write something in
+    # its place — a new icon, a new affiche, a front-matter key — and
+    # that write is itself the nudge. This is the one gesture that takes
+    # a file away and leaves nothing behind. A verb that ever bins
+    # WITHOUT replacing needs this line too.
+    nudge(d)
     return {"binned": f.name}

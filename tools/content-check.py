@@ -20,14 +20,19 @@ what it expects to SEE.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import pathlib
 import re
 import shutil
+import socket
 import struct
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.error
+import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -80,6 +85,74 @@ def site(tmp: pathlib.Path) -> pathlib.Path:
 def build(d: pathlib.Path) -> tuple[bool, str]:
     r = subprocess.run(["zola", "build"], cwd=d, capture_output=True, text=True)
     return r.returncode == 0, (r.stderr or "") + (r.stdout or "")
+
+
+@contextlib.contextmanager
+def serving(d: pathlib.Path):
+    """A real `zola serve` over the scratch copy, and a way to read it.
+
+    THE ONE THING A BUILD CANNOT SHOW. Every other case here asks zola
+    to BUILD, and a build always reads the tree exactly as it is now.
+    What she uses is `zola serve`, which rebuilds from a file watcher —
+    and a watcher can miss a change that a build could never miss.
+
+    That is not hypothetical: it is the bug this helper was written for.
+    `remove_image` moved a photograph to the bin, which changes no
+    content file's modification time, so the preview went on serving a
+    picture that was no longer there. Every suite was green. Bernardo's
+    own preview served thirteen photographs while a fresh build served
+    twelve, and nothing in this repository could tell the difference.
+
+    Yields `get(path)`, which fetches a page as a string.
+    """
+    with socket.socket() as s:                 # a port nobody is on
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    proc = subprocess.Popen(
+        ["zola", "serve", "--interface", "127.0.0.1", "--port", str(port)],
+        cwd=d, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def get(rel: str) -> str:
+        url = "http://127.0.0.1:{}/{}".format(port, rel.lstrip("/"))
+        try:
+            with urllib.request.urlopen(url, timeout=5) as r:
+                return r.read().decode("utf-8", "replace")
+        except (urllib.error.URLError, OSError):
+            return ""
+
+    try:
+        # IT IS NOT UP THE MOMENT IT IS SPAWNED. Poll rather than sleep a
+        # guessed number of seconds: a fixed sleep is either slower than
+        # it needs to be or flaky, and usually both on a loaded machine.
+        for _ in range(120):
+            if get("index.html") or get(""):
+                break
+            time.sleep(0.25)
+        yield get
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
+
+def until(get, rel: str, holds, seconds: float = 20.0) -> str:
+    """Fetch until the page satisfies `holds`, or give up and hand back
+    whatever it last said.
+
+    A rebuild is not instant, so an assertion made immediately after a
+    write is an assertion about the watcher's reflexes. Polling asserts
+    what the page SETTLES on, which is the only thing she can see.
+    """
+    last = ""
+    end = time.time() + seconds
+    while time.time() < end:
+        last = get(rel)
+        if holds(last):
+            return last
+        time.sleep(0.25)
+    return last
 
 
 def verbs_on(d: pathlib.Path):
@@ -3890,6 +3963,60 @@ def case_a_dead_click(d: pathlib.Path) -> list[tuple[str, bool]]:
     ]
 
 
+def case_what_she_throws_away_stops_being_served(
+        d: pathlib.Path) -> list[tuple[str, bool]]:
+    """She bins a photograph. The preview must stop showing it.
+
+    REPORTED BY BERNARDO, 2026-12-09, and the panel was not at fault:
+    `remove_image` moved the file to the bin correctly and the journal
+    recorded it. It was `zola serve` that went on serving the picture,
+    because it watches modification times and a file LEAVING a folder
+    changes nobody's. His running preview served thirteen photographs
+    in pellicules while a fresh build served twelve.
+
+    What she sees is worse than a stale page: she throws something
+    away, the panel says *jetée*, and the site disagrees with the panel
+    until she quits and double-clicks preview.command again. The panel
+    is judged on how long until she sees it — this was never.
+
+    `nudge` has existed for this blind spot since `move` hit it. The
+    only thing wrong was that `remove_image` did not call it.
+
+    THE ORACLE IS A RUNNING SERVER, not a build. A build cannot fail
+    this way, which is exactly why no case here had ever caught it.
+    """
+    photo = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+    g = d / "content" / "une-pellicule"
+    g.mkdir()
+    (g / "_index.md").write_text(
+        '+++\ntitle = "une pellicule"\ntemplate = "gallery.html"\n\n'
+        '[extra]\nkind = "folder"\n+++\n', encoding="utf-8")
+    for i in (1, 2, 3):
+        (g / "{:02d}.jpg".format(i)).write_bytes(photo)
+
+    verbs = verbs_on(d)
+    out = []
+    with serving(d) as get:
+        first = until(get, "une-pellicule/", lambda h: "03.jpg" in h)
+        out.append(("the preview shows all three to begin with",
+                    first.count('data-shot="') == 3, first[:200]))
+
+        verbs.remove_image("content/une-pellicule", "03.jpg")
+        out.append(("the file really is out of the folder",
+                    not (g / "03.jpg").exists()))
+
+        after = until(get, "une-pellicule/",
+                      lambda h: h and 'data-shot="03.jpg"' not in h)
+        # THE WHOLE CASE. Without the nudge this is still three, and
+        # every other assertion in this file still passes.
+        out.append(("and the preview stops showing the one she binned",
+                    'data-shot="03.jpg"' not in after,
+                    "still serving 03.jpg after 20s"))
+        out.append(("the other two are untouched",
+                    after.count('data-shot="') == 2, after[:200]))
+    return out
+
+
 CASES = [
     ("a project with no icon", case_no_icon),
     ("PHOTO.JPG in capitals", case_shouting_extension),
@@ -3957,6 +4084,8 @@ CASES = [
     ("a preview is one picture", case_a_preview_is_one_picture),
     ("the order is a property, not a name",
      case_the_order_is_a_property_not_a_name),
+    ("what she throws away stops being served",
+     case_what_she_throws_away_stops_being_served),
 ]
 
 
