@@ -75,6 +75,50 @@ def make(out: pathlib.Path, frames: list, width: int = WIDTH,
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="mybureau-gif-") as tmp:
         tmp = pathlib.Path(tmp)
+        # ---- ONE SHAPE FOR EVERY FRAME, BEFORE ANYTHING IS CONCATENATED
+        #
+        # A GIF has one canvas and every frame fills it. The scale here
+        # was `scale=280:-1`, which fixes the width and lets the height
+        # follow the picture — so two photographs of different shapes
+        # produced two different heights, and the concat demuxer, which
+        # requires one size, answered:
+        #
+        #     Error while filtering: Internal bug, should not have happened
+        #
+        # That sentence, with an ffmpeg memory address in it, is what she
+        # got for asking for a GIF of two photographs — the NORMAL case,
+        # since photographs are rarely all one shape. The case that
+        # covers this fed it two of her files that happened to match, so
+        # it never saw it.
+        #
+        # THE FIRST IMAGE GIVES THE SHAPE. She names them in the order
+        # they play, so the first is the one she chose to lead with, and
+        # it is a rule that fits in a sentence of the guide. The others
+        # are scaled to COVER that box and centre-cropped into it:
+        #
+        #   not padded — a letterbox needs a colour, and any colour is
+        #   wrong on a desk that sits on one of her photographs
+        #   not squashed — her work is not ours to distort
+        #
+        # Frames of one shape, which is what a dossier's pages are, go
+        # through the crop untouched: it is a no-op when the aspect
+        # already matches, so nothing about the common case changes.
+        sized = []
+        for i, f in enumerate(frames):
+            src = pathlib.Path(f).resolve()
+            dst = tmp / "{:03d}.png".format(i)
+            if i == 0:
+                box = "scale={}:-1:flags=lanczos".format(width)
+            else:
+                box = ("scale={w}:{h}:force_original_aspect_ratio=increase"
+                       ":flags=lanczos,crop={w}:{h}".format(w=shape[0],
+                                                            h=shape[1]))
+            _run(["ffmpeg", "-hide_banner", "-loglevel", "error",
+                  "-i", str(src), "-vf", box, "-y", str(dst)])
+            if i == 0:
+                shape = _png_shape(dst)
+            sized.append(dst)
+        frames = sized
         # The concat demuxer, because the image2 one wants a numbered
         # pattern and these are whatever she called them. Paths are
         # written absolute and quoted, so a space or an apostrophe in a
@@ -92,24 +136,51 @@ def make(out: pathlib.Path, frames: list, width: int = WIDTH,
         lines.append("file '{}'".format(str(last).replace("'", r"'\''")))
         listing.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-        scale = "scale={}:-1:flags=lanczos".format(width)
+        # NO SCALING LEFT TO DO: every frame is already the box, which
+        # is what makes the concat above legal. Resizing here as well
+        # would be a second resample of a picture that has had one.
         palette = tmp / "palette.png"
 
         _run(["ffmpeg", "-hide_banner", "-loglevel", "error",
               "-f", "concat", "-safe", "0", "-i", str(listing),
-              "-vf", scale + ",palettegen=stats_mode=diff",
+              "-vf", "palettegen=stats_mode=diff",
               "-y", str(palette)])
 
         _run(["ffmpeg", "-hide_banner", "-loglevel", "error",
               "-f", "concat", "-safe", "0", "-i", str(listing),
               "-i", str(palette),
-              "-lavfi", scale + " [x]; [x][1:v] paletteuse=dither=bayer",
+              "-lavfi", "[0:v][1:v] paletteuse=dither=bayer",
               "-loop", "0",            # 0 means forever
               "-y", str(out)])
 
     if not out.is_file() or out.stat().st_size == 0:
         raise Refused("le GIF n'a pas été écrit.")
     return out
+
+
+def _gif_shape(f: pathlib.Path) -> tuple:
+    """(width, height) from a GIF's screen descriptor — little-endian,
+    unlike every other header here, which is a fact about GIF."""
+    d = f.read_bytes()[:10]
+    if d[:3] != b"GIF":
+        return (0, 0)
+    return (int.from_bytes(d[6:8], "little"),
+            int.from_bytes(d[8:10], "little"))
+
+
+def _png_shape(f: pathlib.Path) -> tuple:
+    """(width, height) out of a PNG's own header.
+
+    Three lines instead of a dependency. `ffprobe` would answer this
+    too, but `have_ffmpeg` promises ffmpeg and nothing else — and a
+    tool that checks for one binary and then calls another is how a
+    machine that passed the check fails anyway.
+    """
+    head = f.read_bytes()[:24]
+    if head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
+        raise Refused("je n'ai pas pu mesurer la première image.")
+    return (int.from_bytes(head[16:20], "big"),
+            int.from_bytes(head[20:24], "big"))
 
 
 def _run(args: list) -> None:
@@ -142,8 +213,12 @@ def main() -> int:
     except Refused as exc:
         print("\n  {}\n".format(exc), file=sys.stderr)
         return 1
-    print("\n  {} — {} images, {:.0f} KB, {}\n".format(
-        a.out, len(a.frames), out.stat().st_size / 1024,
+    # THE SHAPE IS IN THE LINE, because it is a decision the tool made
+    # for her: the first image chose it and the others were cropped to
+    # it. Reading 280x187 back is how she knows which one led.
+    w, h = _gif_shape(out)
+    print("\n  {} — {} images, {}x{}, {:.0f} KB, {}\n".format(
+        a.out, len(a.frames), w, h, out.stat().st_size / 1024,
         "en boucle" if loops(out) else "SANS BOUCLE"))
     return 0
 
