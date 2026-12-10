@@ -622,6 +622,40 @@ def case_alt_text(d: pathlib.Path) -> list[tuple[str, bool]]:
     ]
 
 
+def a_gallery(d: pathlib.Path, how_many: int = 12,
+              name: str = "une-galerie", extra: str = "") -> pathlib.Path:
+    """A gallery of OUR photographs, so no case depends on hers.
+
+    Five cases read `content/pellicules` and asserted how many pictures
+    came back — twelve, or at least eight. Those are facts about her
+    content, and she empties and refills that folder from the panel;
+    that is what the panel is FOR. The week this was written, an hour
+    of Bernardo using it read as five regressions.
+
+    THE RULE, which #191 settled and this finishes: a case may read a
+    file of hers for its BYTES — a photograph has to come from
+    somewhere — but never for how many there are, what they are called,
+    or where she put them.
+
+    Out of the bandeau, because a fixture is not a place on her site.
+    """
+    g = d / "content" / name
+    g.mkdir()
+    front = ('+++\ntitle = "{t}"\ntemplate = "gallery.html"\n\n'
+             '[extra]\nkind = "folder"\nband = false\n{x}+++\n')
+    for lang in ("", ".en"):
+        (g / "_index{}.md".format(lang)).write_text(
+            front.format(t=name.replace("-", " "), x=extra), encoding="utf-8")
+    # OURS, from the kit, and DIFFERENT from one another: a gallery of
+    # twelve copies of one file would let a check about order or about
+    # which picture is which pass while reading the wrong one.
+    pool = sorted((ROOT / "kit" / "photos").glob("*.jpg"))
+    for i in range(1, how_many + 1):
+        (g / "{:02d}.jpg".format(i)).write_bytes(
+            pool[(i - 1) % len(pool)].read_bytes())
+    return g
+
+
 def _gif_shape(p: pathlib.Path) -> tuple:
     """(width, height) from a GIF's screen descriptor — bytes 6..10.
 
@@ -958,7 +992,7 @@ def case_every_page_can_say_what_it_is(d: pathlib.Path) -> list[tuple[str, bool]
     looks wrong either way, which is exactly why it stayed broken.
     """
     photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
-    g = d / "content" / "pellicules"
+    g = a_gallery(d)
     (g / "sans-alt.jpg").write_bytes(photo)
     # one WITH alt text, to prove the label is not doubled up
     # [extra.alt] is a sub-table of [extra], so it goes last, just before
@@ -970,7 +1004,7 @@ def case_every_page_can_say_what_it_is(d: pathlib.Path) -> list[tuple[str, bool]
                    encoding="utf-8")
     ok, log = build(d)
     pages = list((d / "public").rglob("*.html"))
-    gal = page(d, "pellicules/index.html")
+    gal = page(d, "une-galerie/index.html")
     unnamed = [a for a in re.findall(r'<a\b[^>]*>(?:\s*<img[^>]*>\s*)*</a>', gal)
                if "aria-label" not in a and not re.search(r'alt="[^"]+"', a)]
     described = re.search(r'<a class="shot"[^>]*>\s*<img[^>]*alt="Une description\."', gal, re.S)
@@ -1269,8 +1303,9 @@ def case_the_gallery_is_a_dark_room(d: pathlib.Path) -> list[tuple[str, bool]]:
 
     See specs/the-audit.md: a mutation sweep is what found them.
     """
+    a_gallery(d)
     ok, log = build(d)
-    h = page(d, "pellicules/index.html")
+    h = page(d, "une-galerie/index.html")
     css = (d / "static" / "css" / "site.css").read_text(encoding="utf-8")
     bare = re.sub(r"/\*.*?\*/", " ", css, flags=re.S)
     # EVERY RULE FOR IT, not the first. `body.gallery` appears three
@@ -1282,7 +1317,8 @@ def case_the_gallery_is_a_dark_room(d: pathlib.Path) -> list[tuple[str, bool]]:
     big = re.findall(r'win-shot.*?<img([^>]*)>', h, re.S)
     return [
         ("builds", ok),
-        ("the gallery has its photographs", len(shots) >= 8),
+        ("the gallery has its photographs", len(shots) == 12,
+         "{} shots".format(len(shots))),
         # A DARK ROOM, which is her brief and the whole of what the
         # page is.
         ("it is a dark room, not a white page",
@@ -1305,12 +1341,12 @@ def case_gallery_photographs_open(d: pathlib.Path) -> list[tuple[str, bool]]:
     nothing — and in a gallery that is every photograph after the first.
     """
     photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
-    g = d / "content" / "pellicules"
+    g = a_gallery(d)
     # two names that slugify close to each other, plus one already there
     (g / "Vue 13.JPG").write_bytes(photo)
     (g / "vue-13.jpg").write_bytes(photo)
     ok, log = build(d)
-    h = page(d, "pellicules/index.html")
+    h = page(d, "une-galerie/index.html")
     links = re.findall(r'<a class="shot"[^>]*href="#([^"]+)"', h)
     ids = re.findall(r'<dialog[^>]*id="(shot-[^"]+)"', h)
     imgs = len(re.findall(r'<a class="shot"[^>]*>\s*<img', h))
@@ -3041,14 +3077,14 @@ def case_what_macos_leaves_behind(d: pathlib.Path) -> list[tuple[str, bool]]:
     assets and no template can read one. Found by audit 5; see
     specs/the-audit.md.
     """
-    g = d / "content" / "pellicules"
+    g = a_gallery(d)
     (g / "._01.jpg").write_bytes(b"\x00\x05\x16\x07" + b"\x00" * 60)
     (g / ".DS_Store").write_bytes(b"\x00\x00\x00\x01Bud1")
     # and one in a project, which is the other place photographs live
     proj = d / "content" / "da" / "theodora-01"
     (proj / "._01.jpg").write_bytes(b"\x00\x05\x16\x07" + b"\x00" * 60)
     ok, log = build(d)
-    gal = page(d, "pellicules/index.html")
+    gal = page(d, "une-galerie/index.html")
     shots = re.findall(r'data-shot="([^"]+)"', gal)
     conf = (d / "config.toml").read_text(encoding="utf-8")
     return [
@@ -3057,7 +3093,8 @@ def case_what_macos_leaves_behind(d: pathlib.Path) -> list[tuple[str, bool]]:
          "ignored_content" in conf),
         ("no AppleDouble file is shown as a photograph",
          not any(s.startswith("._") for s in shots)),
-        ("her own photographs are all still there", len(shots) >= 12),
+        ("her own photographs are all still there", len(shots) == 12,
+         "{} shots".format(len(shots))),
         # WHAT THE RULE ACTUALLY PROMISES. `ignored_content` governs
         # content/, not static/ — and a `.DS_Store` in static/ is
         # copied out on HER machine and never in CI, which builds from
@@ -3323,8 +3360,27 @@ def case_the_order_is_a_property_not_a_name(d: pathlib.Path) -> list[tuple[str, 
     """
     verbs = verbs_on(d)
 
+    # A GALLERY AND A PAGE OF OUR OWN. This reordered `pellicules` and
+    # `da/maison-cosette` and then asserted twelve names and "more than
+    # two" — so emptying either from the panel failed the case, and
+    # `reorder` refuses a list that is not exactly the photographs it
+    # has, which turned it into *nothing was refused* failing with no
+    # clue why. See a_gallery.
+    GAL = "une-galerie"
+    PAGE = "da/une-page"
+    a_gallery(d, 12, GAL)
+    pool = sorted((ROOT / "kit" / "photos").glob("*.jpg"))
+    story = d / "content" / PAGE
+    story.mkdir()
+    (story / "index.md").write_text(FRONT.format(title="une page", extra=""),
+                                    encoding="utf-8")
+    for i in range(1, 5):
+        (story / "{:02d}.jpg".format(i)).write_bytes(
+            pool[(i - 1) % len(pool)].read_bytes())
+
     def shots() -> list:
-        return re.findall(r'data-shot="([^"]+)"', page(d, "pellicules/index.html"))
+        return re.findall(r'data-shot="([^"]+)"',
+                          page(d, GAL + "/index.html"))
 
     def stems(rel: str, cls: str) -> list:
         """The source stem of every resized image in a page, in order.
@@ -3340,8 +3396,8 @@ def case_the_order_is_a_property_not_a_name(d: pathlib.Path) -> list[tuple[str, 
 
     ok_one, log_one = build(d)
     before_grid = shots()
-    before_page = stems("da/maison-cosette/index.html", "proj")
-    files_before = sorted(f.name for f in (d / "content" / "pellicules").iterdir())
+    before_page = stems(PAGE + "/index.html", "proj")
+    files_before = sorted(f.name for f in (d / "content" / GAL).iterdir())
 
     # HER ORDER, which is not alphabetical and not a rotation — a
     # rotation would survive several of the bugs this is here to catch.
@@ -3349,18 +3405,18 @@ def case_the_order_is_a_property_not_a_name(d: pathlib.Path) -> list[tuple[str, 
            [n for n in before_grid if n not in ("03.jpg", "01.jpg", "12.jpg")]
     refused = ""
     try:
-        verbs.reorder("content/pellicules", want)
-        verbs.reorder("content/da/maison-cosette",
-                      list(reversed(verbs.photographs_in(d / "content" / "da" / "maison-cosette"))))
+        verbs.reorder("content/" + GAL, want)
+        verbs.reorder("content/" + PAGE,
+                      list(reversed(verbs.photographs_in(story))))
     except verbs.Refused as exc:
         refused = str(exc)
 
     ok_two, log_two = build(d)
     after_grid = shots()
-    after_page = stems("da/maison-cosette/index.html", "proj")
-    files_after = sorted(f.name for f in (d / "content" / "pellicules").iterdir())
-    fm = (d / "content" / "pellicules" / "_index.md").read_text(encoding="utf-8")
-    fm_en = (d / "content" / "pellicules" / "_index.en.md").read_text(encoding="utf-8")
+    after_page = stems(PAGE + "/index.html", "proj")
+    files_after = sorted(f.name for f in (d / "content" / GAL).iterdir())
+    fm = (d / "content" / GAL / "_index.md").read_text(encoding="utf-8")
+    fm_en = (d / "content" / GAL / "_index.en.md").read_text(encoding="utf-8")
 
     return [
         ("both builds go through", ok_one and ok_two),
@@ -3369,7 +3425,13 @@ def case_the_order_is_a_property_not_a_name(d: pathlib.Path) -> list[tuple[str, 
         ("the gallery comes out in her order", after_grid == want),
         ("and it was not already in that order", before_grid != want),
         ("a page's photographs follow it too",
-         after_page == list(reversed(before_page)) and len(before_page) > 2),
+         after_page == list(reversed(before_page))
+         # FOUR PHOTOGRAPHS, counted as four. The page offers three
+         # candidate widths each, so the raw list is twelve entries —
+         # asserting twelve would be asserting how many sizes
+         # page.html happens to ship today, which is not what this
+         # case is about.
+         and len(set(before_page)) == 4),
         # THE ROUTE WAS THE THIRD READER until 2026-11-15, when travail
         # sélectionné became a canvas and took it with it. There a
         # picture carries its own left, top and width, so an order
@@ -3676,10 +3738,15 @@ def case_a_photograph_opens_at_full_resolution(d: pathlib.Path) -> list[tuple[st
         q.mkdir()
         (q / "index.md").write_text(FRONT.format(title=f"{name}.jpg", extra=""))
         (q / "01.jpg").write_bytes(src.read_bytes())
+    # A GALLERY OF OURS BESIDE THE TWO PROJECTS THIS CASE BUILDS, so
+    # the count below is a number this case chose. It read her
+    # pellicules and asked for twelve full-screen pictures; twelve is a
+    # fact about her folder, and she empties it from the panel.
+    a_gallery(d)
     ok, log = build(d)
     desk = page(d, "da/index.html")
     shots = re.findall(r'<dialog[^>]*class="[^"]*win-preview[^"]*".*?</dialog>',
-                       desk + page(d, "pellicules/index.html"), re.S)
+                       desk + page(d, "une-galerie/index.html"), re.S)
 
     def served(url: str) -> int:
         f = d / "public" / "processed_images" / url.split("/")[-1]
@@ -3715,7 +3782,8 @@ def case_a_photograph_opens_at_full_resolution(d: pathlib.Path) -> list[tuple[st
 
     return [
         ("builds", ok),
-        ("there are full-screen pictures to check at all", len(every) >= 12),
+        ("there are full-screen pictures to check at all", len(every) >= 12,
+         "{} of them".format(len(every))),
         # NOTHING ABOVE THE ORIGINAL, anywhere. This is the upscaling
         # half, and it is the one that was silently costing bytes.
         # EVERY FILE IT POINTS AT, src included, measured on disk. The
@@ -3989,11 +4057,12 @@ def case_a_desk_says_which_desk_it_is(d: pathlib.Path) -> list[tuple[str, bool]]
     site, which is exactly the kind of thing that gets deleted as
     unused. Removing it breaks no page and no check except this one.
     """
+    a_gallery(d)
     ok, log = build(d)
     home = page(d, "index.html")
     da = page(d, "da/index.html")
     en = page(d, "en/da/index.html")
-    gal = page(d, "pellicules/index.html")
+    gal = page(d, "une-galerie/index.html")
 
     def said(html: str) -> str:
         m = re.search(r'<main class="desk"[^>]*data-desk="([^"]*)"', html)
@@ -4020,9 +4089,10 @@ def case_a_desk_says_which_desk_it_is(d: pathlib.Path) -> list[tuple[str, bool]]
         # dialog's bar carries the name, but reading a slug back to a
         # filename is a guess.
         ("every photograph in the gallery says which file it is",
-         len(re.findall(r'data-shot="([^"]+)"', gal)) == 12),
+         len(re.findall(r'data-shot="([^"]+)"', gal)) == 12,
+         gal[:160]),
         ("and what it says is the file, not a slug of it",
-         all((d / "content" / "pellicules" / n).is_file()
+         all((d / "content" / "une-galerie" / n).is_file()
              for n in re.findall(r'data-shot="([^"]+)"', gal))),
         ("and every path it names is a real folder under content/",
          all((d / p.rstrip("/")).is_dir()
