@@ -1611,10 +1611,33 @@ look.addEventListener("drop", async (e) => {
     // verb's own reply is nested, and reading it from the top level is
     // a sentence that silently never appears.
     const grew = out && out.did && out.did.web;
-    const shrank = grew
-      ? `${said} — réduite à ${grew} px pour le web ;`
-        + ` ton fichier d'origine n'a pas bougé`
+    // WHERE THE FACE SLOT IS, said once the photograph has landed.
+    //
+    // On pellicules and travail sélectionné the two drops sit side by
+    // side, because those folders hold their photographs THEMSELVES: a
+    // picture dropped anywhere but the slot joins the page. Bernardo
+    // dropped a folder he had drawn and got photograph 13.png, which is
+    // the mirror of the case verbs.must_accept already describes — she
+    // dropped a picture meaning the page and set the face instead.
+    //
+    // A SENTENCE, NOT A GUESS. Which one she meant is not in the bytes:
+    // a folder she drew and a photograph of one are the same file,
+    // which is why set_icon refuses to infer it. So this says what
+    // happened and names the other door, and she is one Annuler away.
+    //
+    // Only on those two. Everywhere else a dropped photograph IS the
+    // photograph — on a project it even becomes the icon by itself —
+    // and a reminder there would be noise on the commonest gesture in
+    // the panel.
+    const here = as === "photos" && (o.gallery || o.canvas)
+      ? `${f.name} ajoutée aux photos — pour l'icône, c'est la case`
+        + ` « un dossier »`
       : said;
+    // Shorter than it was: this line is one row of a flex bar, and the
+    // two clauses can land together.
+    const shrank = grew
+      ? `${here} (réduite à ${grew} px, ton original intact)`
+      : here;
     tell(out ? shrank : `${f.name} refusée`);
   }
 });

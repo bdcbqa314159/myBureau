@@ -1156,6 +1156,59 @@ if (loaded) {
   check("and when the drag leaves, nothing stays lit",
     Object.values(after).every((v) => v === false), JSON.stringify(after));
 
+  // ---- the slot she meant, named after the fact --------------------
+  // HER FIRST BUG REPORT ON THIS. He dropped a folder he had drawn onto
+  // pellicules and it became photograph 13.png, because a folder that
+  // holds its photographs itself takes a picture onto the PAGE unless
+  // it lands in the face slot. The two drops sit side by side there.
+  //
+  // DRIVEN THROUGH THE REAL HANDLER, not asserted against the source.
+  // I wrote this sentence once already reading `out.web` when the
+  // server answers `{did, tree, n}` — a sentence that silently never
+  // appears, which is exactly the shape of bug the panel's checks keep
+  // being blind to. So: fire the drop, let it call the stubbed server,
+  // and read what the status line ends up saying.
+  const saysEl = byId.get("says");
+  const dropOn = async (what, reply) => {
+    check("  the fixture has " + what + " to drop onto", choose(what));
+    const keep2 = sandbox.fetch;
+    sandbox.fetch = async (url) => String(url).includes("/api/upload")
+      ? { ok: true, json: async () => ({ did: reply, n: 9 }) }
+      : keep2(url);
+    const file = { name: "FOLDER 3.png", type: "image/png",
+                   arrayBuffer: async () => new ArrayBuffer(8) };
+    const ev = { preventDefault() {}, target: { closest: () => null },
+                 dataTransfer: { files: [file], items: [] } };
+    for (const fn of listeners.get("look:drop") || []) await fn(ev);
+    sandbox.fetch = keep2;
+    return saysEl.textContent;
+  };
+
+  let toast = await dropOn("pellicules", { named: "13.png" });
+  check("a picture dropped on a gallery says it joined the photographs",
+    /ajoutée aux photos/.test(toast), toast);
+  check("  and names the slot she may have meant instead",
+    /un dossier/.test(toast), toast);
+  check("  naming the file she dropped, not the one the engine made",
+    /FOLDER 3\.png/.test(toast), toast);
+
+  toast = await dropOn("travail", { named: "09.jpg" });
+  check("the canvas says the same, because it is the same object",
+    /ajoutée aux photos/.test(toast) && /un dossier/.test(toast), toast);
+
+  // AND NOWHERE ELSE. On a project a dropped photograph is the
+  // photograph, and on the first one it is the icon too, so this would
+  // be noise on the commonest gesture there is.
+  toast = await dropOn("maison cosette", { named: "03.jpg" });
+  check("a project is told nothing about slots, because nothing is ambiguous",
+    !/un dossier/.test(toast), toast);
+
+  // THE RESIZE CLAUSE, READ FROM `did`. With it read from the top level
+  // this assertion is the only thing that fails, which is the point.
+  toast = await dropOn("pellicules", { named: "13.png", web: 3200 });
+  check("a photograph that was resampled says so, and reassures her",
+    /3200 px/.test(toast) && /origin/.test(toast), toast);
+
   // ---- a description per photograph --------------------------------
   // Every photograph on the site carried alt="", which tells a screen
   // reader there was nothing there. It was writable by hand in the .md

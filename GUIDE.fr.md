@@ -440,6 +440,13 @@ réordonner, en jeter, en déposer de nouvelles. Elle n'a pas de fond
 d'écran — c'est une galerie, pas un bureau — et on ne peut rien ranger
 dedans à part des photos.
 
+> **Attention à une chose ici** : une image déposée sur pellicules
+> rejoint ses photos, même si tu voulais en faire son icône. Pour
+> l'icône, c'est la case **« un dossier »** dans ses réglages. Le
+> panneau te le rappelle chaque fois qu'une photo arrive, et **Annuler**
+> reprend la dernière déposée. C'est pareil pour « travail
+> sélectionné » : ces deux-là tiennent leurs photos elles-mêmes.
+
 
 Celle-là n'est pas un bureau : c'est une galerie. Dépose tes photos à
 côté de son `_index.md` et elles apparaissent, en cinq colonnes. Pas de
