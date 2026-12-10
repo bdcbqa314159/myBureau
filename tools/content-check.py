@@ -622,6 +622,75 @@ def case_alt_text(d: pathlib.Path) -> list[tuple[str, bool]]:
     ]
 
 
+def a_project(d: pathlib.Path, into: str = "da", name: str = "un-projet",
+              title: "str | None" = None, photographs: int = 1,
+              kind: str = "page", extra: str = "") -> pathlib.Path:
+    """A project of OURS, with photographs of ours, in both languages.
+
+    Twelve cases borrowed one of hers — `da/theodora-01`,
+    `da/maison-cosette`, `da/junes-cry`, `graphic-design/calendar` — as
+    the thing to read an h1 off, to drop a `._` file into, or to give a
+    face to. They passed while those folders existed.
+    """
+    q = d / "content" / into / name
+    q.mkdir(parents=True, exist_ok=True)
+    block = '[extra]\nkind = "{}"\n{}'.format(kind, extra) if kind else extra
+    for lang in ("", ".en"):
+        (q / "index{}.md".format(lang)).write_text(
+            FRONT.format(title=title or name, extra=block), encoding="utf-8")
+    pool = sorted((ROOT / "kit" / "photos").glob("*.jpg"))
+    for i in range(1, photographs + 1):
+        (q / "{:02d}.jpg".format(i)).write_bytes(
+            pool[(i - 1) % len(pool)].read_bytes())
+    return q
+
+
+def a_film(d: pathlib.Path, into: str = "da", name: str = "un-film",
+           poster: bool = True) -> pathlib.Path:
+    """A film of ours: the clip, and the affiche that is its face."""
+    q = a_project(d, into, name, photographs=0, kind="video")
+    (q / "film.mp4").write_bytes((ROOT / "kit/films/clip-3s.mp4").read_bytes())
+    if poster:
+        (q / "poster.jpg").write_bytes(
+            (ROOT / "kit/photos/07-busy-1600x1000.jpg").read_bytes())
+    return q
+
+
+def a_bureau(d: pathlib.Path, name: str = "un-bureau",
+             extra: str = "", wallpaper: bool = True) -> pathlib.Path:
+    """A BUREAU of ours on the main desktop, so a case that needs a desk
+    does not need one of hers.
+
+    Out of the bandeau: a fixture is not a place on her site.
+    """
+    q = d / "content" / name
+    q.mkdir(parents=True, exist_ok=True)
+    for lang in ("", ".en"):
+        (q / "_index{}.md".format(lang)).write_text(
+            '+++\ntitle = "{t}"\ntemplate = "section.html"\n\n'
+            '[extra]\nkind = "folder"\nband = false\nx = 80\ny = 80\n{x}+++\n'
+            .format(t=name.replace("-", " "), x=extra), encoding="utf-8")
+    if wallpaper:
+        (q / "wallpaper.jpg").write_bytes(
+            (ROOT / "kit/wallpapers/wallpaper-calm-2000x1125.jpg").read_bytes())
+    return q
+
+
+def a_folder(d: pathlib.Path, into: str = "da", name: str = "un-dossier",
+             children: int = 2, extra: str = "") -> pathlib.Path:
+    """A folder of ours with things inside it — a second-class folder,
+    which renders as a page and wears a folder's face on the desk."""
+    q = d / "content" / into / name
+    q.mkdir(parents=True, exist_ok=True)
+    for lang in ("", ".en"):
+        (q / "_index{}.md".format(lang)).write_text(
+            '+++\ntitle = "{t}"\n\n[extra]\nkind = "folder"\n{x}+++\n'.format(
+                t=name.replace("-", " "), x=extra), encoding="utf-8")
+    for i in range(1, children + 1):
+        a_project(d, "{}/{}".format(into, name), "dedans-{}".format(i))
+    return q
+
+
 def a_gallery(d: pathlib.Path, how_many: int = 12,
               name: str = "une-galerie", extra: str = "") -> pathlib.Path:
     """A gallery of OUR photographs, so no case depends on hers.
@@ -1002,6 +1071,7 @@ def case_every_page_can_say_what_it_is(d: pathlib.Path) -> list[tuple[str, bool]
     assert txt.endswith("+++"), "the gallery front matter is not shaped as expected"
     idx.write_text(txt[: -3] + '[extra.alt]\n"01.jpg" = "Une description."\n+++\n',
                    encoding="utf-8")
+    a_project(d, "da", "un-titre", title="un titre.jpeg")
     ok, log = build(d)
     pages = list((d / "public").rglob("*.html"))
     gal = page(d, "une-galerie/index.html")
@@ -1013,7 +1083,8 @@ def case_every_page_can_say_what_it_is(d: pathlib.Path) -> list[tuple[str, bool]
         ("every page has an h1",
          all(re.search(r"<h1\b", p.read_text(encoding='utf-8')) for p in pages)),
         ("a project page's h1 is its title",
-         bool(re.search(r'<h1[^>]*>theodora 01\.jpeg</h1>', page(d, "da/theodora-01/index.html")))),
+         bool(re.search(r'<h1[^>]*>un titre\.jpeg</h1>',
+                        page(d, "da/un-titre/index.html")))),
         ("a desk's h1 is the bureau's name",
          bool(re.search(r'<h1[^>]*>DA</h1>', page(d, "da/index.html")))),
         ("no photograph in the gallery is a link called nothing", unnamed == []),
@@ -1448,6 +1519,7 @@ def case_icon_is_the_work(d: pathlib.Path) -> list[tuple[str, bool]]:
         (q / "index.md").write_text(FRONT.format(title=f"{name}.jpg", extra=""))
         for f in files:
             (q / f).write_bytes(photo)
+    a_folder(d)                  # and a folder of ours, to wear a folder
     ok, log = build(d)
     h = page(d, "da/index.html")
 
@@ -1492,8 +1564,12 @@ def case_icon_is_the_work(d: pathlib.Path) -> list[tuple[str, bool]]:
          len(re.findall(r'data-vt="[^"]+"', h)) >= 3),
         ("a project with no images falls back to a drawn icon",
          "/icons/" in bare and "is-photo" not in bare),
+        # A FOLDER OF OURS. This named `da-maison-cosette`, a folder of
+        # hers that has children today — the rule is that a folder
+        # wears a folder whatever is inside it.
         ("a folder still looks like a folder",
-         "/icons/folder" in img_of("da-maison-cosette")),
+         "/icons/folder" in img_of("da-un-dossier"),
+         img_of("da-un-dossier")),
     ]
 
 
@@ -1606,6 +1682,7 @@ def case_one_list_of_what_is_not_her_work(d: pathlib.Path) -> list[tuple[str, bo
     hardcoded = [n for n, s in tpl.items()
                  if n != "_icon.html"
                  and re.search(r'!=\s*"(poster|wallpaper)"', s)]
+    a_film(d)                    # a film of ours, wearing its affiche
     ok, log = build(d)
     desk = page(d, "da/index.html")
     return [
@@ -1617,8 +1694,13 @@ def case_one_list_of_what_is_not_her_work(d: pathlib.Path) -> list[tuple[str, bo
         ("and none of them still names the files by hand", hardcoded == []),
         ("the icon chooser is the exception, and says why",
          "_icon.html" in tpl and "not_photographs" in tpl["_icon.html"]),
+        # A FILM OF OURS, with the affiche that is its face. This
+        # named `junes-cry`, which is one of the demo films and is
+        # among the first things she will throw away.
         ("so a film still wears its own poster on the desk",
-         bool(re.search(r'<a class="icon"[^>]*junes-cry[^>]*>.*?<img', desk, re.S))),
+         bool(re.search(r'<a class="icon"[^>]*un-film[^>]*>.*?<img'
+                        r'[^>]*poster', desk, re.S)),
+         desk[:0]),
     ]
 
 
@@ -1667,8 +1749,9 @@ def case_a_photograph_has_no_close_box(d: pathlib.Path) -> list[tuple[str, bool]
 
     The bar and the file's name stay on purpose, to be looked at.
     """
+    a_gallery(d)                 # photographs of ours to open
     ok, log = build(d)
-    html = page(d, "pellicules/index.html")
+    html = page(d, "une-galerie/index.html")
     shot = re.search(r'<dialog class="win win-preview win-shot".*?</dialog>',
                      html, re.S)
     inside = shot.group(0) if shot else ""
@@ -2138,8 +2221,18 @@ def case_the_phone_agrees_with_the_desk(d: pathlib.Path) -> list[tuple[str, bool
     wide screen the property does nothing at all, because the icons are
     placed by --x/--y and are not grid items.
     """
+    # A DESK OF OURS, ARRANGED BY US. This read her DA and named
+    # `da-theodora-01` as the thing at the top and `da-maison-cosette`
+    # as the folder at the bottom — so the case about the phone's
+    # reading order rested on two of her projects existing, and on her
+    # not moving them.
+    a_bureau(d)
+    a_project(d, "un-bureau", "en-haut", extra="x = 20\ny = 5\n")
+    a_project(d, "un-bureau", "au-milieu", extra="x = 55\ny = 40\n")
+    a_folder(d, "un-bureau", "en-bas", children=1,
+             extra="x = 30\ny = 80\n")
     ok, log = build(d)
-    desk = page(d, "da/index.html")
+    desk = page(d, "un-bureau/index.html")
     main = re.search(r'<main class="desk".*?</main>', desk, re.S)
     seen = []
     for a in re.findall(r'<a class="icon"[^>]*>', main.group(0) if main else ""):
@@ -2171,9 +2264,9 @@ def case_the_phone_agrees_with_the_desk(d: pathlib.Path) -> list[tuple[str, bool
         ("reading the phone's order gives her arrangement, top to bottom",
          by_order == by_place),
         ("the thing she put at the top comes first, not fifth",
-         by_order and by_order[0] == "da-theodora-01"),
+         by_order and by_order[0] == "un-bureau-en-haut", str(by_order)),
         ("and the folder she put at the bottom is last, not first",
-         by_order and by_order[-1] == "da-maison-cosette"),
+         by_order and by_order[-1] == "un-bureau-en-bas", str(by_order)),
     ]
 
 
@@ -2476,9 +2569,14 @@ def case_a_gif_she_made_loops(d: pathlib.Path) -> list[tuple[str, bool]]:
     except gif.Refused:
         refused_missing = True
 
+    # A PROJECT OF OURS WEARING ONE, so the desk half of this case does
+    # not rest on the demo content still being there.
+    wears = a_project(d, "da", "qui-bouge")
+    (wears / "icon.gif").write_bytes(
+        (ROOT / "kit" / "icons" / "icon-loop.gif").read_bytes())
     ok, log = build(d)
-    desk = page(d, "graphic-design/index.html")
-    m = re.search(r'<a class="icon"[^>]*douze-regards[^>]*>.*?<img[^>]*src="([^"]+)"',
+    desk = page(d, "da/index.html")
+    m = re.search(r'<a class="icon"[^>]*qui-bouge[^>]*>.*?<img[^>]*src="([^"]+)"',
                   desk, re.S)
     src = m.group(1) if m else ""
     return [
@@ -2498,8 +2596,13 @@ def case_a_gif_she_made_loops(d: pathlib.Path) -> list[tuple[str, bool]]:
          refused_one),
         ("and so is a frame that is not there, rather than half a gif",
          refused_missing),
-        ("the demo wears one, so the desk shows the idea rather than"
-         " only supporting it", src.endswith("/icon.gif")),
+        # ONE OF OURS WEARS ONE. This asserted that the DEMO project
+        # `douze-regards` carries an `icon.gif` — which is true of the
+        # placeholder content and stops being true the day she clears
+        # it out. What the case is about is that a GIF named as an icon
+        # reaches the desk as a GIF, so the fixture wears it.
+        ("a project wearing a gif shows it on the desk, unresized",
+         src.endswith("/icon.gif"), src),
         ("and the site still builds with it in", ok),
         ("the one kept on the wrong shelf really does not loop",
          not gif.loops(ROOT / "kit" / "wrong" / "plays-once.gif")),
@@ -2827,7 +2930,7 @@ def case_one_module_knows_what_a_content_file_is(d: pathlib.Path) -> list[tuple[
     # site twice: the tool whose job is to say what will not work said
     # nothing while zola refused the build.
     broken = '+++title = "x"\n+++\n\nUn texte.\n'
-    (d / "content" / "da" / "theodora-01" / "index.md").write_text(
+    (a_project(d) / "index.md").write_text(
         broken, encoding="utf-8")
     looked = subprocess.run([sys.executable, "tools/look.py"], cwd=d,
                             capture_output=True, text=True)
@@ -2888,9 +2991,10 @@ def case_a_subfolder_page_is_one_column(d: pathlib.Path) -> list[tuple[str, bool
         title="une série", extra='template = "page.html"\n'), encoding="utf-8")
     for n in ("01.jpg", "02.jpg", "03.jpg"):
         shutil.copyfile(ROOT / "kit/photos/01-landscape-1800x1200.jpg", folder / n)
+    a_project(d, photographs=3)  # a project of ours, not hers
     ok, log = build(d)
     sub = page(d, "da/une-serie/index.html")
-    project = page(d, "graphic-design/grocery-list/index.html")
+    project = page(d, "da/un-projet/index.html")
     return [
         ("builds", ok),
         ("every photograph on a subfolder page takes the whole width",
@@ -3123,7 +3227,7 @@ def case_what_macos_leaves_behind(d: pathlib.Path) -> list[tuple[str, bool]]:
     (g / "._01.jpg").write_bytes(b"\x00\x05\x16\x07" + b"\x00" * 60)
     (g / ".DS_Store").write_bytes(b"\x00\x00\x00\x01Bud1")
     # and one in a project, which is the other place photographs live
-    proj = d / "content" / "da" / "theodora-01"
+    proj = a_project(d)
     (proj / "._01.jpg").write_bytes(b"\x00\x05\x16\x07" + b"\x00" * 60)
     ok, log = build(d)
     gal = page(d, "une-galerie/index.html")
@@ -3262,7 +3366,8 @@ def case_film_in_a_folder(d: pathlib.Path) -> list[tuple[str, bool]]:
     BUILT and linked from nowhere at all. So the page lists what is
     inside it, and the film plays on its own page.
     """
-    q = d / "content" / "da" / "maison-cosette" / "un-film"
+    a_folder(d, "da", "un-dossier", children=0)
+    q = d / "content" / "da" / "un-dossier" / "un-film"
     q.mkdir()
     (q / "index.md").write_text(FRONT.format(title="un film.mov", extra=""),
                                 encoding="utf-8")
@@ -3270,7 +3375,7 @@ def case_film_in_a_folder(d: pathlib.Path) -> list[tuple[str, bool]]:
     (q / "poster.jpg").write_bytes(
         (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes())
     # one with a photograph, so a face can be found
-    r = d / "content" / "da" / "maison-cosette" / "une-photo"
+    r = d / "content" / "da" / "un-dossier" / "une-photo"
     r.mkdir()
     (r / "index.md").write_text(FRONT.format(title="une photo.jpg", extra=""),
                                 encoding="utf-8")
@@ -3311,13 +3416,13 @@ def case_film_in_a_folder(d: pathlib.Path) -> list[tuple[str, bool]]:
         '+++\n\nUn texte.\n', encoding="utf-8")
     # and one with nothing to show at all, which is where a broken
     # picture would appear if the partial assumed there was always one
-    s = d / "content" / "da" / "maison-cosette" / "rien"
+    s = d / "content" / "da" / "un-dossier" / "rien"
     s.mkdir()
     (s / "_index.md").write_text(FRONT.format(
         title="rien", extra='template = "page.html"\n'), encoding="utf-8")
     ok, log = build(d)
-    folder = page(d, "da/maison-cosette/index.html")
-    own = page(d, "da/maison-cosette/un-film/index.html")
+    folder = page(d, "da/un-dossier/index.html")
+    own = page(d, "da/un-dossier/un-film/index.html")
     css = (d / "static" / "css" / "site.css").read_text(encoding="utf-8")
     # WITHOUT THE MEDIA QUERIES, for the bound below. A first version
     # searched the whole file for `.doc-scroll { … max-height }` and
@@ -3949,9 +4054,10 @@ def case_the_site_is_set_in_one_typeface(d: pathlib.Path) -> list[tuple[str, boo
                     .replace('typeface = "inter-tight"',
                              'typeface = "custom"\ntypeface_file = "face.ttf"'),
                     encoding="utf-8")
+    a_project(d)                 # a page of ours to read the type off
     ok, log = build(d)
     home = page(d, "index.html")
-    project = page(d, "da/maison-cosette/index.html")
+    project = page(d, "da/un-projet/index.html")
     return [
         ("builds with a typeface she dropped in", ok),
         ("the page declares it", "@font-face" in home and "la sienne" in home),
@@ -4306,8 +4412,13 @@ def case_a_face_she_drew_is_drawn_as_a_drawing(
     photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
 
     verbs.set_icon("content/graphic-design", "drawn.png", png, "folder")
-    verbs.set_icon("content/da/theodora-01", "shot.jpg", photo, "photo")
-    verbs.set_icon("content/da/junes-cry", "anim.gif", TINY_GIF, "gif")
+    # A PROJECT AND A FILM OF OURS. These were `da/theodora-01` and
+    # `da/junes-cry`: the case is about which SLOT a dropped file
+    # fills, not about which of her projects still exist.
+    a_project(d, "da", "une-photo")
+    a_film(d, "da", "un-film", poster=False)
+    verbs.set_icon("content/da/une-photo", "shot.jpg", photo, "photo")
+    verbs.set_icon("content/da/un-film", "anim.gif", TINY_GIF, "gif")
     ok, log = build(d)
 
     def img(rel: str, slug: str) -> str:
@@ -4317,8 +4428,8 @@ def case_a_face_she_drew_is_drawn_as_a_drawing(
 
     hers = img("index.html", "graphic-design")
     hers_en = img("en/index.html", "graphic-design")
-    shot = img("da/index.html", "theodora-01")
-    moving = img("da/index.html", "junes-cry")
+    shot = img("da/index.html", "une-photo")
+    moving = img("da/index.html", "un-film")
     css = (d / "static" / "css" / "site.css").read_text(encoding="utf-8")
     rule = re.search(r"\.icon img\.is-drawn\s*\{([^}]*)\}", css)
     body = rule.group(1) if rule else ""
