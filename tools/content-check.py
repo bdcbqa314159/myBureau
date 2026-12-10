@@ -4123,6 +4123,65 @@ def case_a_face_she_drew_is_drawn_as_a_drawing(
     ]
 
 
+def case_the_canvas_serves_a_retina_screen(
+        d: pathlib.Path) -> list[tuple[str, bool]]:
+    """Her canvas on a screen with twice the pixels.
+
+    THE ONE PAGE THAT SERVED A SINGLE WIDTH. The gallery, the project
+    page and the desk's preview have all shipped a 1x and a 2x since
+    they were written; `selection.html` shipped `one`. A photograph
+    drawn at 880 CSS px from an 880px file is soft on the Mac she works
+    on, and this is the page called *travail sélectionné*.
+
+    Found by measuring what the page serves rather than by reading it:
+    her 13MB file arrived as a 52.8KB webp, which is the pipeline
+    working — and then only ever at 1x.
+
+    WHAT MUST NOT HAPPEN while fixing it: paying bytes for pixels that
+    were invented. `resize_image` will upscale an 8px drawing to 2400
+    without complaining, so the second candidate is capped to the
+    file's own width, and when there is no second candidate to offer
+    there is no `srcset` at all.
+    """
+    photo = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+    c = d / "content" / "une-toile"
+    c.mkdir()
+    (c / "_index.md").write_text(
+        '+++\ntitle = "une toile"\ntemplate = "selection.html"\n\n'
+        '[extra]\nkind = "folder"\n\n[extra.shot]\n'
+        '"01.jpg" = { left = 10, top = 0, width = 55 }\n'
+        '"02.png" = { left = 70, top = 10, width = 20 }\n+++\n',
+        encoding="utf-8")
+    (c / "01.jpg").write_bytes(photo)          # 1800px wide
+    (c / "02.png").write_bytes(TINY_PNG)       # 8px wide: nothing to offer
+    ok, log = build(d)
+    html = page(d, "une-toile/index.html")
+    big = re.search(r'<img[^>]+01\.[^>]+>', html)
+    small = re.search(r'<img[^>]+02\.[^>]+>', html)
+    big, small = (big.group(0) if big else ""), (small.group(0) if small else "")
+    pair = re.search(r'srcset="[^"]*?(\d+)w,[^"]*?(\d+)w"', big)
+    one, two = (int(pair.group(1)), int(pair.group(2))) if pair else (0, 0)
+
+    return [
+        ("builds", ok, log[-300:]),
+        ("a photograph wide enough to have a second size is offered one",
+         bool(pair), big),
+        # 55% of the canvas is 880 CSS px, and twice that is 1760 —
+        # under both the engine's 2400 ceiling and the file's 1800.
+        ("the first candidate is the width it is drawn at", one == 880, big),
+        ("the second is twice that", two == 1760, big),
+        ("and never wider than the file itself", two <= 1800, big),
+        ("the browser is told how wide it will be drawn",
+         'sizes="' in big and "55vw" in big, big),
+        ("and what a phone does with it instead, which is not 55% of"
+         " anything", "max-width: 52rem" in big, big),
+        # NO INVENTED PIXELS. An 8px drawing has no second size, so it
+        # is offered none rather than one scaled up to 2400.
+        ("a picture with nothing more to give is offered no srcset",
+         small != "" and "srcset" not in small, small),
+    ]
+
+
 CASES = [
     ("a project with no icon", case_no_icon),
     ("PHOTO.JPG in capitals", case_shouting_extension),
@@ -4194,6 +4253,8 @@ CASES = [
      case_what_she_throws_away_stops_being_served),
     ("a face she drew is drawn as a drawing",
      case_a_face_she_drew_is_drawn_as_a_drawing),
+    ("the canvas serves a retina screen",
+     case_the_canvas_serves_a_retina_screen),
 ]
 
 

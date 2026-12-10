@@ -143,6 +143,26 @@
       {%- if want > shape.width -%}{%- set_global want = shape.width -%}{%- endif -%}
       {%- if want < 320 -%}{%- set_global want = 320 -%}{%- endif -%}
       {%- set one = resize_image(path=asset, width=want, op="fit_width", format="webp", quality=78) -%}
+      {#- AND THE SAME PICTURE FOR A SCREEN WITH TWICE THE PIXELS.
+
+          Her Mac is one, and so is every phone she will show this on.
+          The canvas was the one page on this site serving a single
+          width: the gallery, the project page and the preview have all
+          shipped a 1x and a 2x pair since they were written, and a
+          photograph drawn at 880 CSS px from an 880px file on a 2x
+          screen is soft — which on a page whose entire job is
+          *travail sélectionné* is the wrong place to be soft.
+
+          2400 IS THE CEILING THE REST OF THE ENGINE USES — the
+          gallery's viewer and the desk's preview both stop there, so a
+          canvas picture does not become the heaviest thing on the
+          site. Capped to the file's own width as well: `resize_image`
+          will upscale, and paying bytes for invented pixels is what
+          the comment two templates over calls out by name. -#}
+      {%- set_global twice = want * 2 -%}
+      {%- if twice > 2400 -%}{%- set_global twice = 2400 -%}{%- endif -%}
+      {%- if twice > shape.width -%}{%- set_global twice = shape.width -%}{%- endif -%}
+      {%- set two = resize_image(path=asset, width=twice, op="fit_width", format="webp", quality=78) -%}
       {%- set alt = "" -%}
       {%- if section.extra.alt and section.extra.alt[file] %}{%- set alt = section.extra.alt[file] -%}{%- endif -%}
       {#- WHICH PICTURE THIS IS, READING DOWN — for the phone, and only
@@ -292,7 +312,26 @@
       <figure class="shot" data-shot="{{ file }}"
               style="--x:{{ x }}; --y:{{ at }}; --w:{{ wide }}; --o:{{ rank }};
                      --pw:{{ pw }}; --pml:{{ pml }}; --pmr:{{ pmr }}; --pgap:{{ pgap }}">
-        <img src="{{ one.url }}" width="{{ shape.width }}" height="{{ shape.height }}"
+        {#- `sizes` IS HER OWN WIDTH, because that is what the browser
+            cannot work out for itself: the picture is laid out from
+            `--w`, a percentage of the canvas, and the canvas is the
+            page. So `{{ wide }}vw` is what it will be drawn at, give
+            or take the page's margin — near enough for the browser to
+            pick between two candidates, and the honest number rather
+            than a guessed breakpoint.
+
+            ON A PHONE the canvas becomes one column and her width is
+            remapped into 70..100% of it, so the picture is wider there
+            than her number says. The phone query comes second and
+            wins, as it does in the stylesheet.
+
+            Only when there is genuinely a second candidate: for a file
+            narrower than twice its drawn size both urls are the same
+            and a srcset of one picture twice is noise. -#}
+        <img src="{{ one.url }}"
+             {%- if two.width > one.width %} srcset="{{ one.url }} {{ one.width }}w, {{ two.url }} {{ two.width }}w"
+             sizes="(max-width: 52rem) 92vw, {{ wide }}vw"{% endif %}
+             width="{{ shape.width }}" height="{{ shape.height }}"
              alt="{{ alt }}" loading="lazy" decoding="async">
       </figure>
     {%- endif -%}
