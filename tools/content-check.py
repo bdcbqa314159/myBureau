@@ -238,7 +238,7 @@ def case_shouting_extension(d: pathlib.Path) -> list[tuple[str, bool]]:
     p = d / "content" / "da" / "criard"
     p.mkdir()
     (p / "index.md").write_text(FRONT.format(title="CRIARD.JPG", extra=""))
-    shutil.copyfile(ROOT / "content/da/theodora-01/01.jpg", p / "GRANDE.JPG")
+    shutil.copyfile(ROOT / "kit/photos/01-landscape-1800x1200.jpg", p / "GRANDE.JPG")
     q = d / "content" / "da" / "criard-vide"
     q.mkdir()
     (q / "index.md").write_text(FRONT.format(title="VIDE.JPG", extra=""))
@@ -478,8 +478,8 @@ def case_wallpaper_lives_in_the_folder(d: pathlib.Path) -> list[tuple[str, bool]
     it was the only thing in this engine that did not live where the
     content lives.
     """
-    photo = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
-    other = (ROOT / "content" / "da" / "wallpaper.jpg").read_bytes()
+    photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
+    other = (ROOT / "kit" / "wallpapers" / "wallpaper-calm-2000x1125.jpg").read_bytes()
     # a brand new bureau, with nothing but a wallpaper dropped in
     p = d / "content" / "scenographie"
     p.mkdir()
@@ -609,8 +609,8 @@ def case_alt_text(d: pathlib.Path) -> list[tuple[str, bool]]:
     p.mkdir()
     (p / "index.md").write_text(
         '+++\ntitle = "decrit.jpg"\n\n[extra.alt]\n"01.jpg" = "Une plage au crepuscule."\n+++\n\nUn texte.\n')
-    shutil.copyfile(ROOT / "content/da/theodora-01/01.jpg", p / "01.jpg")
-    shutil.copyfile(ROOT / "content/da/theodora-02/01.jpg", p / "02.jpg")
+    shutil.copyfile(ROOT / "kit/photos/01-landscape-1800x1200.jpg", p / "01.jpg")
+    shutil.copyfile(ROOT / "kit/photos/07-busy-1600x1000.jpg", p / "02.jpg")
     ok, log = build(d)
     h = page(d, "da/decrit/index.html")
     return [
@@ -735,8 +735,8 @@ def case_second_level_page(d: pathlib.Path) -> list[tuple[str, bool]]:
     (p / "_index.md").write_text(
         FRONT.format(title="sous dossier", extra='template = "page.html"\n')
         + "Une description, deux lignes.\n", encoding="utf-8")
-    shutil.copyfile(ROOT / "content/da/theodora-01/01.jpg", p / "01.jpg")
-    shutil.copyfile(ROOT / "content/da/theodora-02/01.jpg", p / "02.jpg")
+    shutil.copyfile(ROOT / "kit/photos/01-landscape-1800x1200.jpg", p / "01.jpg")
+    shutil.copyfile(ROOT / "kit/photos/07-busy-1600x1000.jpg", p / "02.jpg")
     ok, log = build(d)
     desk = page(d, "graphic-design/index.html")
     own = page(d, "graphic-design/sous-dossier/index.html")
@@ -825,7 +825,7 @@ def case_what_a_file_does(d: pathlib.Path) -> list[tuple[str, bool]]:
         for f in files:
             (q / f).write_bytes(
                 b"\x00\x00\x00\x18ftypmp42" if f.endswith(".mp4")
-                else (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes())
+                else (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes())
     ok, log = build(d)
     h = page(d, "da/index.html")
     desk = re.search(r'<main class="desk".*?</main>', h, re.S)
@@ -944,7 +944,7 @@ def case_every_page_can_say_what_it_is(d: pathlib.Path) -> list[tuple[str, bool]
     and every photograph in the gallery was a link called nothing. Nothing
     looks wrong either way, which is exactly why it stayed broken.
     """
-    photo = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+    photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
     g = d / "content" / "pellicules"
     (g / "sans-alt.jpg").write_bytes(photo)
     # one WITH alt text, to prove the label is not doubled up
@@ -991,7 +991,7 @@ def case_about_is_a_screen(d: pathlib.Path) -> list[tuple[str, bool]]:
     # languages, so the English window has to find it too — a translated
     # section reports its assets under /en/, and reaching for a file that
     # was never there is how the wallpaper broke twice.
-    shutil.copyfile(ROOT / "content/da/theodora-01/01.jpg",
+    shutil.copyfile(ROOT / "kit/photos/01-landscape-1800x1200.jpg",
                     d / "content" / "about.jpg")
     ok, log = build(d)
     h = page(d, "index.html")
@@ -1125,7 +1125,7 @@ def case_a_document_is_shown(d: pathlib.Path) -> list[tuple[str, bool]]:
     cover.mkdir()
     (cover / "index.md").write_text(FRONT.format(title="grocery.pdf", extra=""))
     (cover / "grocery.pdf").write_bytes(TINY_PDF)
-    shutil.copyfile(ROOT / "content/da/theodora-01/01.jpg", cover / "01.jpg")
+    shutil.copyfile(ROOT / "kit/photos/01-landscape-1800x1200.jpg", cover / "01.jpg")
     # AND ITS PAGES, so this fixture is the combination that used to be
     # impossible: a dossier AND her own photographs in one project. The
     # pages were named `01.png` and took her pictures' names; under
@@ -1291,7 +1291,7 @@ def case_gallery_photographs_open(d: pathlib.Path) -> list[tuple[str, bool]]:
     rendered, both build perfectly and both end in a click that does
     nothing — and in a gallery that is every photograph after the first.
     """
-    photo = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+    photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
     g = d / "content" / "pellicules"
     # two names that slugify close to each other, plus one already there
     (g / "Vue 13.JPG").write_bytes(photo)
@@ -1335,7 +1335,7 @@ def case_the_project_page_is_a_column(d: pathlib.Path) -> list[tuple[str, bool]]
     stays anyway — it costs nothing and the template still has
     containers.
     """
-    photo = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+    photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
     base = d / "content" / "da"
     for name, n in (("une-seule", 1), ("quatre", 4), ("aucune", 0)):
         q = base / name
@@ -1387,7 +1387,7 @@ def case_icon_is_the_work(d: pathlib.Path) -> list[tuple[str, bool]]:
     Nothing should have to be drawn or named for that to be true, so the
     first picture in the folder is the icon unless she says otherwise.
     """
-    photo = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+    photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
     base = d / "content" / "da"
     for name, files in (
         ("par-defaut", ("01.jpg", "02.jpg")),
@@ -1457,7 +1457,7 @@ def case_a_film_can_ask_for_its_page(d: pathlib.Path) -> list[tuple[str, bool]]:
     page it would have reached did not show the film at all, which is
     also what a visitor with no JavaScript has always been given.
     """
-    photo = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+    photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
     base = d / "content" / "da"
     for name, extra in (("film-page", 'opens = "page"\n'), ("film-normal", "")):
         q = base / name
@@ -1518,7 +1518,7 @@ def case_only_the_opener_is_urgent(d: pathlib.Path) -> list[tuple[str, bool]]:
     (folder / "_index.md").write_text(FRONT.format(
         title="une série", extra='template = "page.html"\n'), encoding="utf-8")
     for n in ("01.jpg", "02.jpg", "03.jpg", "04.jpg"):
-        shutil.copyfile(ROOT / "content/da/theodora-01/01.jpg", folder / n)
+        shutil.copyfile(ROOT / "kit/photos/01-landscape-1800x1200.jpg", folder / n)
     ok, log = build(d)
     html = page(d, "da/une-serie/index.html")
     # ONLY THE WORK. The dock's social marks are images too, and
@@ -1771,8 +1771,59 @@ def case_travail_selectionne_is_a_canvas(d: pathlib.Path) -> list[tuple[str, boo
     widths: the numbers in the front matter mean nothing until the
     page puts a picture there.
     """
-    here = d / "content" / "travail-selectionne"
-    shot = (ROOT / "content/da/theodora-01/01.jpg").read_bytes()
+    # A CANVAS OF THE CASE'S OWN, carrying the composition this case is
+    # about.
+    #
+    # It read `content/travail-selectionne` and asserted her numbers:
+    # eight pictures, 01 at (30, 0, 55), the narrowest being 02, the
+    # sides alternating eight times. Every one of those is a fact about
+    # CONTENT — and the front matter it read says so itself, in a
+    # comment: *THESE ARE A DEMONSTRATION, not her layout*. So the hour
+    # Bernardo spent dropping his own photographs in there, which is
+    # what the panel is FOR, failed five expectations at once and told
+    # nobody anything about the engine.
+    #
+    # The composition moves here, where it belongs: the case owns the
+    # thing it asserts. A case may read a file of hers for its BYTES —
+    # a photograph has to come from somewhere — but never for how many
+    # there are, what they are called, or where she put them.
+    here = d / "content" / "une-toile"
+    here.mkdir()
+    shot = (ROOT / "kit/photos/01-landscape-1800x1200.jpg").read_bytes()
+    FRONT_CANVAS = """+++
+title = "une toile"
+template = "selection.html"
+
+[extra]
+kind = "folder"
+# OUT OF THE BANDEAU, like the folder this replaces. With it in, the
+# first mention of the name on the home page is the nav link, and the
+# icon assertion below reads a window of the page around a link
+# instead of around an icon — which is how it failed when this fixture
+# was first written.
+band = false
+
+# EIGHT PICTURES AT EIGHT WIDTHS, with 04 and 05 sharing a vertical
+# band to show that two may — the demonstration that used to live in
+# content/travail-selectionne/_index.md and is asserted below.
+[extra.shot]
+"01.jpg" = {{ left = 30, top = 0, width = 55 }}
+"02.jpg" = {{ left = 2, top = 48, width = 28 }}
+"03.jpg" = {{ left = 42, top = 72, width = 56 }}
+"04.jpg" = {{ left = 8, top = 124, width = 48 }}
+"05.jpg" = {{ left = 60, top = 150, width = 36 }}
+"06.jpg" = {{ left = 4, top = 186, width = 38 }}
+"07.jpg" = {{ left = 50, top = 222, width = 46 }}
+"08.jpg" = {{ left = 24, top = 268, width = 42 }}
++++
+
+Une selection, plutot que tout.
+"""
+    for lang in ("", ".en"):
+        (here / "_index{}.md".format(lang)).write_text(
+            FRONT_CANVAS.format(), encoding="utf-8")
+    for i in range(1, 9):
+        (here / "{:02d}.jpg".format(i)).write_bytes(shot)
 
     # A PICTURE SHE HAS NEVER PLACED. Dropping one and finding it
     # nowhere would read as losing it, so it has to appear — below
@@ -1785,7 +1836,7 @@ def case_travail_selectionne_is_a_canvas(d: pathlib.Path) -> list[tuple[str, boo
     (here / "wallpaper.jpg").write_bytes(shot)
 
     ok, log = build(d)
-    html = page(d, "travail-selectionne/index.html")
+    html = page(d, "une-toile/index.html")
     # NOT on the element and not on the attribute next door. This read
     # `<main class="canvas" style=` and broke TWICE for reasons that
     # had nothing to do with heights: once when `data-desk` was added
@@ -1826,7 +1877,7 @@ def case_travail_selectionne_is_a_canvas(d: pathlib.Path) -> list[tuple[str, boo
 
     # THE SAME, READ OFF THE ENGLISH PAGE. A photograph has no
     # language and the composition is one composition.
-    en_html = page(d, "en/travail-selectionne/index.html")
+    en_html = page(d, "en/une-toile/index.html")
     en_put = {}
     for m in re.finditer(r'data-shot="([^"]+)"[^>]*?style="([^"]*)"', en_html, re.S):
         got = dict(re.findall(r'--([\w-]+)\s*:\s*([^;"]+)', m.group(2)))
@@ -1867,8 +1918,20 @@ def case_travail_selectionne_is_a_canvas(d: pathlib.Path) -> list[tuple[str, boo
 
     # WHAT THE MAIN DESK DRAWS FOR IT — its icon, from the home page.
     desk_html = page(d, "index.html")
-    cut = desk_html.find("travail")
+    cut = desk_html.find("une-toile")
     home_icon = desk_html[max(0, cut - 700):cut + 700] if cut >= 0 else ""
+
+    # AND THE REAL ONE, ASKED SOMETHING THAT STAYS TRUE. Not her
+    # numbers: that whatever she keeps in that folder today is on its
+    # canvas, and nothing else is. It holds eight placeholders now and
+    # two of Bernardo's photographs this afternoon; both are right.
+    real_dir = d / "content" / "travail-selectionne"
+    real_html = page(d, "travail-selectionne/index.html")
+    real_shots = set(re.findall(r'data-shot="([^"]+)"', real_html))
+    real_photos = {f.name for f in sorted(real_dir.iterdir())
+                   if f.is_file()
+                   and f.suffix.lower().lstrip(".") in filetypes.IMAGE_TYPES
+                   and f.stem.lower() not in filetypes.SPOKEN_FOR}
 
     css = (d / "static" / "css" / "site.css").read_text(encoding="utf-8")
     bare = re.sub(r"/\*.*?\*/", " ", css, flags=re.S)
@@ -1925,10 +1988,13 @@ def case_travail_selectionne_is_a_canvas(d: pathlib.Path) -> list[tuple[str, boo
         # herself, which lands beside the photographs as `icon.*` and
         # is exactly as right. What must never happen is one of HER
         # PHOTOGRAPHS being taken as the face.
+        ("whatever she keeps in travail sélectionné is on its canvas,"
+         " and nothing else", real_shots == real_photos,
+         "page: {} / folder: {}".format(sorted(real_shots), sorted(real_photos))),
         ("the folder's face is not one of its photographs",
-         not re.search(r'travail-selectionne/0\d', home_icon)
+         not re.search(r'une-toile/0\d', home_icon)
          and ("img/icons/" in home_icon
-              or "travail-selectionne/icon" in home_icon)),
+              or "une-toile/icon" in home_icon)),
         # CRITERION 13
         ("a picture she never placed still appears, below the rest",
          "09.jpg" in put and at("09.jpg")[2] == 100.0
@@ -2340,7 +2406,7 @@ def case_an_animated_icon_survives(d: pathlib.Path) -> list[tuple[str, bool]]:
     (p / "icon.gif").write_bytes(TINY_GIF)
     # a photograph too, which the icon must WIN over — otherwise the
     # resized still would be chosen and this would pass by accident
-    shutil.copyfile(ROOT / "content/da/theodora-01/01.jpg", p / "01.jpg")
+    shutil.copyfile(ROOT / "kit/photos/01-landscape-1800x1200.jpg", p / "01.jpg")
     ok, log = build(d)
     desk = page(d, "graphic-design/index.html")
     m = re.search(r'<a class="icon"[^>]*dossier[^>]*>.*?<img[^>]*src="([^"]+)"',
@@ -2695,7 +2761,7 @@ def case_a_subfolder_page_is_one_column(d: pathlib.Path) -> list[tuple[str, bool
     (folder / "_index.md").write_text(FRONT.format(
         title="une série", extra='template = "page.html"\n'), encoding="utf-8")
     for n in ("01.jpg", "02.jpg", "03.jpg"):
-        shutil.copyfile(ROOT / "content/da/theodora-01/01.jpg", folder / n)
+        shutil.copyfile(ROOT / "kit/photos/01-landscape-1800x1200.jpg", folder / n)
     ok, log = build(d)
     sub = page(d, "da/une-serie/index.html")
     project = page(d, "graphic-design/grocery-list/index.html")
@@ -3019,7 +3085,7 @@ def case_a_picture_opens_plain(d: pathlib.Path) -> list[tuple[str, bool]]:
     p.mkdir()
     (p / "index.md").write_text(FRONT.format(title="une photo.jpg", extra=""),
                                 encoding="utf-8")
-    shutil.copyfile(ROOT / "content/da/theodora-01/01.jpg", p / "01.jpg")
+    shutil.copyfile(ROOT / "kit/photos/01-landscape-1800x1200.jpg", p / "01.jpg")
     q = d / "content" / "da" / "un-clip"
     q.mkdir()
     (q / "index.md").write_text(FRONT.format(title="un clip.mov", extra=""),
@@ -3075,19 +3141,19 @@ def case_film_in_a_folder(d: pathlib.Path) -> list[tuple[str, bool]]:
                                 encoding="utf-8")
     (q / "clip.mp4").write_bytes(b"\x00\x00\x00\x18ftypmp42")
     (q / "poster.jpg").write_bytes(
-        (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes())
+        (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes())
     # one with a photograph, so a face can be found
     r = d / "content" / "da" / "maison-cosette" / "une-photo"
     r.mkdir()
     (r / "index.md").write_text(FRONT.format(title="une photo.jpg", extra=""),
                                 encoding="utf-8")
-    shutil.copyfile(ROOT / "content/da/theodora-01/01.jpg", r / "01.jpg")
+    shutil.copyfile(ROOT / "kit/photos/01-landscape-1800x1200.jpg", r / "01.jpg")
     # a second photograph in the SAME project: the route must show both,
     # which is the whole change — one face per thing was the old answer
-    shutil.copyfile(ROOT / "content/da/theodora-02/01.jpg", r / "02.jpg")
+    shutil.copyfile(ROOT / "kit/photos/07-busy-1600x1000.jpg", r / "02.jpg")
     # a third that nothing declares anything about, so the rhythm case
     # has a photograph of its own to be true about
-    shutil.copyfile(ROOT / "content/da/theodora-01/01.jpg", r / "03.jpg")
+    shutil.copyfile(ROOT / "kit/photos/01-landscape-1800x1200.jpg", r / "03.jpg")
     # and it PLACES one of them by hand, which is the whole point of
     # three columns rather than one. Nothing in the real
     # content had to declare this when the code was written, so without
@@ -3299,7 +3365,7 @@ def case_a_preview_is_one_picture(d: pathlib.Path) -> list[tuple[str, bool]]:
     folder per photograph, which `grocery list` has never followed and
     has never needed to.
     """
-    photo = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+    photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
     base = d / "content" / "da"
     for name, n in (("une", 1), ("deux", 2), ("six", 6)):
         q = base / name
@@ -3357,7 +3423,7 @@ def case_a_photograph_can_ask_for_its_page(d: pathlib.Path) -> list[tuple[str, b
     the key and could not write it. It can now — this is the half that
     proves the key still does what the panel promises.
     """
-    photo = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+    photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
     base = d / "content" / "da"
     for name, extra in (("muette", ""), ("bavarde", '[extra]\nopens = "page"\n'),
                         ("explicite", '[extra]\nopens = "image"\n')):
@@ -3545,8 +3611,14 @@ def case_a_photograph_opens_at_full_resolution(d: pathlib.Path) -> list[tuple[st
     # photograph was asking about a photograph that was no longer
     # there. Her content is live; a fixture may not assume which of her
     # files is which.
+    #
+    # AND NOW IT DOES NOT READ HER FOLDER AT ALL. Measuring was the
+    # right instinct and not enough: `pool[-1]` on an empty list is an
+    # IndexError, so emptying pellicules — a thing the panel exists to
+    # let her do — would stop the suite with no expectation named. The
+    # kit is ours, generated by tools/kit.py, and spans 400 to 2400.
     pool = sorted((jpeg_width(f), f) for f in
-                  (ROOT / "content" / "pellicules").glob("*.jpg"))
+                  (ROOT / "kit" / "photos").glob("*.jpg"))
     pool = [(w, f) for w, f in pool if w]
     widest = pool[-1]
     narrowest = pool[0]
@@ -3937,7 +4009,7 @@ def case_a_dead_click(d: pathlib.Path) -> list[tuple[str, bool]]:
     even fall through to its own page. That order is reversed now, so
     the floor under any future disagreement is "it navigates".
     """
-    photo = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+    photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
     base = d / "content" / "da"
     for name, files in (("sans-film", ("poster.jpg",)),
                         ("mur", ("wallpaper.jpg",)),
@@ -4008,7 +4080,7 @@ def case_what_she_throws_away_stops_being_served(
     THE ORACLE IS A RUNNING SERVER, not a build. A build cannot fail
     this way, which is exactly why no case here had ever caught it.
     """
-    photo = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+    photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
     g = d / "content" / "une-pellicule"
     g.mkdir()
     (g / "_index.md").write_text(
@@ -4071,7 +4143,7 @@ def case_a_face_she_drew_is_drawn_as_a_drawing(
     # TINY_GIF above and for the same reason: the bytes are ours and
     # identical on every machine.
     png = TINY_PNG
-    photo = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+    photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
 
     verbs.set_icon("content/graphic-design", "drawn.png", png, "folder")
     verbs.set_icon("content/da/theodora-01", "shot.jpg", photo, "photo")
@@ -4143,7 +4215,7 @@ def case_the_canvas_serves_a_retina_screen(
     file's own width, and when there is no second candidate to offer
     there is no `srcset` at all.
     """
-    photo = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+    photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
     c = d / "content" / "une-toile"
     c.mkdir()
     (c / "_index.md").write_text(

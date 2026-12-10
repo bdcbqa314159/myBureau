@@ -112,7 +112,7 @@ def main() -> int:
     # which only mean anything where several photographs belong.
     proj = "content/graphic-design/grocery-list"
     d = tmp / "content" / "graphic-design" / "grocery-list"
-    pixels = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+    pixels = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
 
     # COUNTED, NEVER TYPED. This block used to name 03.jpg in nine
     # places, which meant it was really asserting "the landing page
@@ -281,7 +281,7 @@ def main() -> int:
     except verbs.Refused:
         check("a project cannot be made inside a project", True)
 
-    pixels = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+    pixels = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
     verbs.set_icon("content/da", "whatever.png", pixels)
     check("a BUREAU can be given a face, which it never could before",
           (tmp / "content" / "da" / "icon.png").exists())
@@ -329,7 +329,7 @@ def main() -> int:
 
     # ---- a film can receive a film ----------------------------------
     clip = b"\x00\x00\x00\x18ftypmp42" + b"0" * 200
-    pixels = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+    pixels = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
     out = verbs.new_project("content/da", "Nuit", "video")
     film = out["made"]
     verbs.add_video(film, "whatever.mp4", clip)
@@ -538,7 +538,7 @@ def doc_cases(tmp: pathlib.Path) -> None:
         print("  ---- no pdftoppm here (brew install poppler), so a dossier")
         print("       cannot LAND. The refusals below are checked; the")
         print("       landing and its pages are not.\n")
-    pixels = (ROOT / "content/da/theodora-01/01.jpg").read_bytes()
+    pixels = (ROOT / "kit/photos/01-landscape-1800x1200.jpg").read_bytes()
     clip = b"\x00\x00\x00\x18ftypmp42"
 
     made = verbs.new_project("content/da", "grocery", "page")
@@ -698,7 +698,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     """A file is what its bytes say, the gallery decides at the verb, the
     bin does not grow for ever, and a photograph can be described."""
     print("\n  -- what a file really is, and what it can be told --\n")
-    pixels = (ROOT / "content/da/theodora-01/01.jpg").read_bytes()
+    pixels = (ROOT / "kit/photos/01-landscape-1800x1200.jpg").read_bytes()
     pdf = TINY_PDF
     heic = b"\x00\x00\x00\x18ftypheic" + b"\x00" * 40
     mp4 = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 40
@@ -750,7 +750,32 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     # folder's face instead. It holds them itself now, like pellicules,
     # and its page places each one. See specs/the-canvas.md.
     print()
-    SEL = "content/travail-selectionne"
+    # A CANVAS OF OUR OWN TO WORK ON.
+    #
+    # This block ran on `content/travail-selectionne` itself and
+    # asserted EIGHT photographs, nine after a drop, and that `01.jpg`
+    # was there to be placed. All three are facts about HER CONTENT,
+    # not about the panel — so an hour of Bernardo dropping his own
+    # photographs into that folder, which is what the panel is FOR,
+    # took three expectations down and then crashed the suite on a
+    # missing 01.jpg. A suite that cannot tell somebody USING the
+    # product from a regression is a suite nobody can read, and this
+    # one cost a pristine `git archive` copy on every run for a week.
+    #
+    # THE RULE THIS SETTLES ON: a case may read a file of hers for its
+    # BYTES — a photograph has to come from somewhere — but it may not
+    # depend on how many there are, what they are called, or where she
+    # put them. Those belong in a fixture it writes itself.
+    SEL = "content/une-toile"
+    toile = tmp / SEL
+    toile.mkdir()
+    for lang in ("", ".en"):
+        (toile / "_index{}.md".format(lang)).write_text(
+            '+++\ntitle = "une toile"\ntemplate = "selection.html"\n\n'
+            '[extra]\nkind = "folder"\n+++\n', encoding="utf-8")
+    for i in range(1, 6):
+        (toile / "{:02d}.jpg".format(i)).write_bytes(pixels)
+
     # CRITERION 3: the panel is TOLD it holds photographs, so it opens
     # the same pane pellicules gets. It used to be told it held five
     # projects, which is why selecting it showed her no photographs at
@@ -759,20 +784,27 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     the_model2.ROOT, the_model2.CONTENT = tmp, tmp / "content"
     seen_tree = the_model2.tree()
     sel_desk = next((x for x in seen_tree["desks"]
-                     if x["path"] == "content/travail-selectionne"), None)
+                     if x["path"] == SEL), None)
     check("the panel is told the canvas holds photographs, like the gallery",
           bool(sel_desk) and sel_desk["holds_photographs"]
           and sel_desk["canvas"] and not sel_desk["gallery"])
     check("  and it is handed the photographs themselves",
-          bool(sel_desk) and len(sel_desk["photographs"]) == 8)
+          bool(sel_desk) and len(sel_desk["photographs"]) == 5)
     check("  and offered as no destination, because nothing would show",
           bool(sel_desk) and sel_desk["can_receive"] is False)
+    # AND THE REAL ONE IS STILL A CANVAS. This is the half that IS
+    # about the engine: the template decides, so it holds whatever she
+    # has put in the folder today, including nothing.
+    real = next((x for x in seen_tree["desks"]
+                 if x["path"] == "content/travail-selectionne"), None)
+    check("and travail sélectionné is one too, whatever she keeps in it",
+          bool(real) and real["canvas"] and real["holds_photographs"])
 
     check("the canvas takes a photograph, where it used to refuse one",
           refused(verbs.add_image, SEL, "neuve.jpg", pixels) == "")
     check("  and a dropped picture is a photograph, not the folder's face",
-          len(verbs.photographs_in(tmp / "content/travail-selectionne")) == 9
-          and "icon" not in (tmp / SEL / "_index.md").read_text(encoding="utf-8"))
+          len(verbs.photographs_in(toile)) == 6
+          and "icon" not in (toile / "_index.md").read_text(encoding="utf-8"))
     check("it still refuses what a folder of photographs cannot hold",
           "PDF" in refused(verbs.add_doc, SEL, "x.pdf", pdf))
     check("and nothing may be filed inside it, because nothing would show",
@@ -925,7 +957,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     (mixed / "index.md").write_text(
         '+++\ntitle = "mélange"\n\n[extra]\nkind = "page"\n+++\n\n\n',
         encoding="utf-8")
-    a_photograph = (ROOT / "content/da/theodora-01/01.jpg").read_bytes()
+    a_photograph = (ROOT / "kit/photos/01-landscape-1800x1200.jpg").read_bytes()
     for name in ("01.jpg", "02.jpg", "icon.jpg", "poster.jpg",
                  "wallpaper.jpg", "about.jpg", "page-01.png"):
         (mixed / name).write_bytes(a_photograph)
@@ -1119,7 +1151,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     # The gallery clause was this same rule, found once and written as
     # an exception.
     print()
-    pix = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+    pix = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
     check("a bureau still takes a wallpaper",
           verbs.set_wallpaper("content/da", "fond.jpg", pix)["wallpaper"]
           == "wallpaper.jpg")
@@ -1428,7 +1460,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     # It is written into the file now, under [extra] — Zola refuses an
     # unknown key at the top level — and read from there for ever.
     print()
-    pix = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+    pix = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
     clip = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 40
     for kind in ("photo", "video", "page"):
         made = verbs.new_project("content/da", "essai " + kind, kind)
@@ -1585,7 +1617,7 @@ def dossier_cases(tmp: pathlib.Path) -> None:
         print("       drawing itself is NOT checked here. The refusals are.\n")
 
     pdf = REAL_PDF
-    pix = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+    pix = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
 
     made = verbs.new_project("content/da", "un dossier", "page")["made"]
     if has_pop:
@@ -1909,7 +1941,7 @@ def gate_cases(tmp: pathlib.Path) -> None:
 def identity_cases(tmp: pathlib.Path) -> None:
     """The portrait in `about me.txt`, and the two words in the top bar."""
     print("\n  -- about me.txt, and the bandeau --\n")
-    pixels = (ROOT / "content/da/theodora-01/01.jpg").read_bytes()
+    pixels = (ROOT / "kit/photos/01-landscape-1800x1200.jpg").read_bytes()
 
     verbs.set_about("content", "moi.JPG", pixels)
     face = tmp / "content" / "about.jpg"
@@ -2191,7 +2223,7 @@ def serve() -> None:
         # about what a project will take.
         P = "content/graphic-design/grocery-list"
         had = {f.name for f in (tmp / P).iterdir()}
-        shot = (ROOT / "content/da/theodora-01/01.jpg").read_bytes()
+        shot = (ROOT / "kit/photos/01-landscape-1800x1200.jpg").read_bytes()
         got = {}
 
         def upload(i):
