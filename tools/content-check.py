@@ -59,6 +59,29 @@ TINY_GIF = (b"GIF89a" + bytes([2, 0, 2, 0, 0x80, 0, 0])
             + b"\x21\xff\x0bNETSCAPE2.0\x03\x01\x00\x00\x00"
             + b"\x3b")
 
+# A DRAWING OF HERS, which has to be a raster file and must not be one
+# of our SVGs — that is the whole distinction the `is-drawn` face makes.
+# Written here rather than drawn for the same reason as TINY_GIF: the
+# bytes are ours and identical on every machine. 8x6 with an alpha
+# channel, because transparent corners are what made a photograph's
+# box shadow wrong on a drawing.
+def _tiny_png(w: int = 8, h: int = 6) -> bytes:
+    import zlib
+    def chunk(kind: bytes, payload: bytes) -> bytes:
+        return (struct.pack(">I", len(payload)) + kind + payload
+                + struct.pack(">I", zlib.crc32(kind + payload) & 0xFFFFFFFF))
+    ihdr = struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)   # 8-bit RGBA
+    # one filter byte, then RGBA per pixel. The first column is
+    # transparent, so the file genuinely has corners to see through.
+    row = b"\x00" + b"".join(bytes([200, 170, 60, 0 if x == 0 else 255])
+                             for x in range(w))
+    rows = row * h
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr)
+            + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+
+TINY_PNG = _tiny_png()
+
 TINY_PDF = (b"%PDF-1.4\n"
             b"1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n"
             b"2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
@@ -4017,6 +4040,89 @@ def case_what_she_throws_away_stops_being_served(
     return out
 
 
+def case_a_face_she_drew_is_drawn_as_a_drawing(
+        d: pathlib.Path) -> list[tuple[str, bool]]:
+    """She drops her own folder drawing. Two things must happen.
+
+    REPORTED BY BERNARDO, 2026-12-09: the first thing he tried on this
+    engine was giving `graphic design` a folder he had drawn, and it
+    arrived on the desk half again as big as the folders beside it.
+
+    OURS RESERVE MARGINS INSIDE THEIR SQUARE — `folder.svg` draws at
+    x 10..150, y 37..130 of a 160 box, so 87.5% by 58% of what the icon
+    has. A file she drops has none: his filled 96.8% by 100% of its own
+    frame, and `is-photo` then gave it the icon's whole width. 1.10x
+    wider, 1.38x taller, one and a half times the area.
+
+    AND THE BUILD WAS A LOTTERY, which nobody had noticed because it
+    takes a FOLDER with a dropped face to show it. A translated section
+    reports its colocated assets prefixed — `/en/graphic-design/icon.png`
+    — and `get_image_metadata` raced zola putting that per-language copy
+    in place and lost five times in six. Her preview serves French and
+    renders perfectly; the build that publishes the site fails. What she
+    would see is her site quietly not updating any more.
+
+    A page's assets come back unprefixed in both languages, which is why
+    a project with a photograph for a face never showed this.
+    """
+    verbs = verbs_on(d)
+    # HER DRAWING IS A PNG, and the whole point is that it is not an SVG
+    # of ours — so draw one. A 2x2 PNG written byte by byte, like
+    # TINY_GIF above and for the same reason: the bytes are ours and
+    # identical on every machine.
+    png = TINY_PNG
+    photo = (ROOT / "content" / "da" / "theodora-01" / "01.jpg").read_bytes()
+
+    verbs.set_icon("content/graphic-design", "drawn.png", png, "folder")
+    verbs.set_icon("content/da/theodora-01", "shot.jpg", photo, "photo")
+    verbs.set_icon("content/da/junes-cry", "anim.gif", TINY_GIF, "gif")
+    ok, log = build(d)
+
+    def img(rel: str, slug: str) -> str:
+        m = re.search(r'<a class="icon"[^>]*' + slug + r'[^>]*>\s*(<img[^>]*>)',
+                      page(d, rel))
+        return m.group(1) if m else ""
+
+    hers = img("index.html", "graphic-design")
+    hers_en = img("en/index.html", "graphic-design")
+    shot = img("da/index.html", "theodora-01")
+    moving = img("da/index.html", "junes-cry")
+    css = (d / "static" / "css" / "site.css").read_text(encoding="utf-8")
+    rule = re.search(r"\.icon img\.is-drawn\s*\{([^}]*)\}", css)
+    body = rule.group(1) if rule else ""
+
+    return [
+        # THE ONE THAT WAS FLAKY. Deterministic now; before the prefix
+        # was stripped this failed about five runs in six.
+        ("the site builds at all with a drawn face on a folder", ok, log[-400:]),
+        ("her drawing is drawn as a drawing", 'class="is-drawn"' in hers, hers),
+        ("so it is not given a photograph's treatment",
+         "is-photo" not in hers, hers),
+        # The stylesheet is the other half: the markup can be perfect
+        # while the cascade is what breaks it.
+        ("and the stylesheet has somewhere to put it", bool(rule)),
+        ("in our folder's square", "aspect-ratio" in body and "1 / 1" in body, body),
+        ("at our folder's margins", "padding" in body, body),
+        ("with no box shadow, which a drawing's transparent corners"
+         " would wear as a rectangle", "box-shadow" not in body, body),
+        # ONE FILE, NOT ONE PER LANGUAGE — and the url proves it, because
+        # a /en/ path here is exactly what the build was racing on.
+        ("both languages point at the same picture",
+         hers != "" and hers == hers_en, hers_en),
+        ("and at nothing under /en/", "/en/" not in hers_en, hers_en),
+        # THE WEIGHT. This path served a file of hers raw.
+        ("her drawing goes through the resize pipeline",
+         "processed_images" in hers or "webp" in hers, hers),
+        # AND THE THINGS THAT MUST NOT CHANGE.
+        ("a photograph she drops is still her work",
+         'class="is-photo"' in shot, shot),
+        ("and is resized too, which it never was",
+         "processed_images" in shot or "webp" in shot, shot),
+        ("a GIF is left alone, because a resized GIF stops moving",
+         ".gif" in moving and "webp" not in moving, moving),
+    ]
+
+
 CASES = [
     ("a project with no icon", case_no_icon),
     ("PHOTO.JPG in capitals", case_shouting_extension),
@@ -4086,6 +4192,8 @@ CASES = [
      case_the_order_is_a_property_not_a_name),
     ("what she throws away stops being served",
      case_what_she_throws_away_stops_being_served),
+    ("a face she drew is drawn as a drawing",
+     case_a_face_she_drew_is_drawn_as_a_drawing),
 ]
 
 

@@ -461,6 +461,47 @@ img.will-fade.is-in { opacity: 1; }
   margin-inline: auto;
   box-shadow: 0 1px 3px rgb(0 0 0 / .34);
 }
+
+/* A FOLDER SHE DREW, drawn at the size ours are drawn at.
+
+   Our folder pictures reserve margins inside their square: the art in
+   `folder.svg` runs x 10..150 and y 37..130 of a 160 box. A PNG she
+   drops has no margins — hers was ink to the edge — so it arrived
+   1.10x wider and 1.38x taller than the folders beside it, which is
+   one and a half times the area, and the desk stopped reading as a
+   desk. The first thing she tried on this engine, and it looked broken.
+
+   So her drawing goes in THE SAME SQUARE with THOSE margins, written
+   as percentages of the icon's own width — which is what they are. A
+   percentage padding resolves against the inline size on every side,
+   top included, so the inner box is 87.5% by 58.1% of the square
+   whatever `--icon-w` happens to be, and on a phone, where the icon is
+   a grid cell rather than `--icon-w`, it is still right.
+
+   `contain` rather than `cover`: it is a drawing of hers and cropping
+   it is not ours to do.
+
+   NO `box-shadow`. A box shadow is a BOX, and a drawing has
+   transparent corners — it drew a rectangle around nothing. The lift
+   on the anchor is a `drop-shadow` filter, which follows the alpha, so
+   this already has the shadow it should have.
+
+   The numbers are folder.svg's path data, read off by hand and written
+   here so a redraw has something to disagree with: art x 10..150,
+   y 37..130 in a 160 box. Nothing machine-checks the two against each
+   other — an SVG path parser to assert four numbers would be more code
+   than the rule it guards, and the desk shows a mismatch at a glance.
+   `a face she drew is drawn as a drawing` in tools/content-check.py
+   asserts the parts that can go wrong silently: the class, the
+   pipeline, and that this rule exists at all with no box shadow on
+   it. */
+.icon img.is-drawn {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  box-sizing: border-box;
+  padding: 23.125% 6.25% 18.75%;
+}
 /* The shadow lives on the ANCHOR, not on the image inside it.
    A filtered element is rasterised to a bitmap at its own size. With the
    filter on the <img> and the transform on its parent, the parent's

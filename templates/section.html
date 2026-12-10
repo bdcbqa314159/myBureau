@@ -126,6 +126,11 @@
     {% set_global ic_path = sub.path %}{% set_global ic_assets = sub.assets %}
     {% set_global ic_declared = sub.extra.icon %}{% set_global ic_from_assets = false %}{% set_global ic_x = sub.extra.x %}{% set_global ic_y = sub.extra.y %}
     {% set_global ic_slot = slot %}{% set_global ic_kind = "folder" %}
+    {#- WHICH SLOT HER FACE CAME FROM. `set_icon` writes it down because
+        a folder she drew and a photograph of one are the same bytes —
+        see verbs._face_plan. _icon.html needs it to know whether to draw
+        the file as artwork or as her work. -#}
+    {% set_global ic_face = sub.extra.face | default(value="") %}
     {% set_global ic_opens = "" %}
     {% set_global ic_window = "" %}
     {% include "_icon.html" %}
@@ -141,6 +146,7 @@
     {% set_global ic_path = p.path %}{% set_global ic_assets = p.assets %}
     {% set_global ic_declared = p.extra.icon %}{% set_global ic_from_assets = false %}{% set_global ic_x = p.extra.x %}{% set_global ic_y = p.extra.y %}
     {% set_global ic_slot = slot %}{% set_global ic_kind = "file" %}
+    {% set_global ic_face = p.extra.face | default(value="") %}
     {% set_global ic_window = "" %}
     {% set_global ic_opens = p.extra.opens | default(value="") %}
     {% include "_icon.html" %}
@@ -179,6 +185,9 @@
     {%- endif -%}
     {% set_global ic_x = item.x %}{% set_global ic_y = item.y %}
     {% set_global ic_slot = slot %}{% set_global ic_kind = "file" %}
+    {#- A WINDOW HAS NO FOLDER, so there is no note to read: her portrait
+        on `about me.txt` is her work and is drawn as such. -#}
+    {% set_global ic_face = "" %}
     {% set_global ic_window = item.window | default(value="") %}
     {% set_global ic_opens = "" %}
     {% include "_icon.html" %}
