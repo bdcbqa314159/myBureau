@@ -622,6 +622,19 @@ def case_alt_text(d: pathlib.Path) -> list[tuple[str, bool]]:
     ]
 
 
+def _gif_shape(p: pathlib.Path) -> tuple:
+    """(width, height) from a GIF's screen descriptor — bytes 6..10.
+
+    Little-endian, unlike every other header here, which is a fact
+    about GIF rather than a mistake.
+    """
+    d = p.read_bytes()[:10]
+    if d[:3] != b"GIF":
+        return (0, 0)
+    return (int.from_bytes(d[6:8], "little"),
+            int.from_bytes(d[8:10], "little"))
+
+
 def jpeg_width(p: pathlib.Path) -> int:
     """How wide a JPEG is, so a fixture can pick by size not by name."""
     d = p.read_bytes()
@@ -2345,10 +2358,35 @@ def case_a_gif_she_made_loops(d: pathlib.Path) -> list[tuple[str, bool]]:
         return [("ffmpeg is not on this machine, so the gif maker was"
                  " NOT checked — everything else here was", True)]
 
-    frames = [d / "content/da/theodora-01/01.jpg",
-              d / "content/da/theodora-02/01.jpg"]
+    # TWO DIFFERENT SHAPES, WHICH IS THE WHOLE POINT NOW.
+    #
+    # This read two of her photographs out of the sandbox, and they
+    # happened to be the same shape — so the case passed for a year
+    # while `gif.make` could not do the normal thing. Photographs are
+    # rarely all one shape; when Bernardo's own tree finally held two
+    # that were not, the answer was an ffmpeg memory address:
+    #
+    #     Error while filtering: Internal bug, should not have happened
+    #
+    # A landscape and an upright, from the kit, so the frames are ours
+    # and the mismatch is deliberate rather than lucky.
+    frames = [ROOT / "kit/photos/01-landscape-1800x1200.jpg",
+              ROOT / "kit/photos/02-portrait-1200x1800.jpg"]
     out = d / "made.gif"
     gif.make(out, frames, width=120)
+    # AND A DOSSIER'S PAGES, which are all one shape — the case the
+    # crop must leave alone.
+    same = d / "same.gif"
+    gif.make(same, [ROOT / "kit/photos/01-landscape-1800x1200.jpg",
+                    ROOT / "kit/photos/07-busy-1600x1000.jpg"], width=120)
+    # The first frame gives the shape: 1800x1200 at 120 wide is 80 tall.
+    made_shape = _gif_shape(out)
+    # THE SAME TWO, THE OTHER WAY ROUND. Asserting (120, 80) twice
+    # proves one thing twice; reversing the order is what proves the
+    # FIRST frame is the one that decides. 1200x1800 at 120 wide is
+    # 180 tall, so the answer has to flip.
+    upright = d / "upright.gif"
+    gif.make(upright, list(reversed(frames)), width=120)
 
     refused_one = refused_missing = False
     try:
@@ -2368,6 +2406,16 @@ def case_a_gif_she_made_loops(d: pathlib.Path) -> list[tuple[str, bool]]:
     return [
         ("it writes a gif at all", out.is_file() and out.stat().st_size > 0),
         ("and that gif carries the block that makes it repeat", gif.loops(out)),
+        # THE BUG, NAMED. Two photographs of different shapes is what
+        # anybody would pick, and it answered with an internal ffmpeg
+        # error until the frames were given one box first.
+        ("a landscape and an upright make a gif, not an ffmpeg bug",
+         made_shape == (120, 80), str(made_shape)),
+        ("the first picture gives the shape, so she can predict it",
+         _gif_shape(upright) == (120, 180), str(_gif_shape(upright))),
+        ("and pages that are already one shape come out the same way",
+         gif.loops(same) and _gif_shape(same) == (120, 80),
+         str(_gif_shape(same))),
         ("one picture is refused — one picture does not move",
          refused_one),
         ("and so is a frame that is not there, rather than half a gif",

@@ -338,6 +338,13 @@ python3 tools/gif.py mon-dossier/icon.gif mon-dossier/01.jpg mon-dossier/02.jpg
 Mets autant d'images que tu veux, dans l'ordre où elles doivent passer.
 Quatre suffisent largement.
 
+> **Tes images n'ont pas besoin d'avoir la même forme.** Un GIF n'a
+> qu'un seul cadre pour toutes ses images, alors **c'est la première qui
+> donne la forme** : les suivantes sont recadrées dessus, centrées,
+> jamais déformées. Mets donc en premier celle dont la forme te
+> convient — et si tu veux tout voir de chacune, prends des images de
+> même format.
+
 > **Ça demande ffmpeg**, qui n'est pas installé par défaut. Si la
 > commande te dit qu'il manque, colle ceci une fois pour toutes :
 >
