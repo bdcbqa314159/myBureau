@@ -2151,10 +2151,21 @@ def case_the_phone_agrees_with_the_desk(d: pathlib.Path) -> list[tuple[str, bool
 
     by_order = [n for _, _, n in sorted(seen)]
     by_place = [n for _, _, n in sorted(seen, key=lambda r: r[1])]
+    # EVERY ICON, not six icons. This said `len(seen) == 6`, which is
+    # how many things she keeps on DA — so adding a project to her own
+    # bureau failed a case about the phone's reading order. Counting
+    # the icons found against the icons that carry all three
+    # attributes says the same thing and keeps saying it: it is also
+    # the stronger reading, because one icon missing its `order` fails
+    # whatever the total is.
+    icons = re.findall(r'<a class="icon"[^>]*>', main.group(0) if main else "")
 
     return [
         ("builds", ok),
-        ("every icon carries an order", len(seen) == 6),
+        ("there are icons on that desk at all, so this is not vacuous",
+         len(icons) >= 3, "{} icons".format(len(icons))),
+        ("every icon carries an order", len(seen) == len(icons),
+         "{} of {} carry one".format(len(seen), len(icons))),
         ("the order is a whole number, which is all CSS accepts",
          all(isinstance(o, int) for o, _, _ in seen)),
         ("reading the phone's order gives her arrangement, top to bottom",
@@ -2200,6 +2211,28 @@ def case_a_phone_desk_is_not_a_file_list(d: pathlib.Path) -> list[tuple[str, boo
 
     # the page assertions below need a built site, not only a stylesheet
     ok, log = build(d)
+
+    # EVERY DESK THE BUILD PRODUCED, found rather than listed. A list of
+    # three page paths is a list that goes stale the moment she makes a
+    # bureau — and makes a case about how pictures are drawn depend on
+    # which bureaus exist.
+    untreated, photos_on_desks = [], 0
+    for html_file in sorted((d / "public").rglob("index.html")):
+        body = html_file.read_text(encoding="utf-8", errors="replace")
+        main = re.search(r'<main class="desk".*?</main>', body, re.S)
+        if not main:
+            continue
+        for tag in re.findall(r"<img[^>]*>", main.group(0)):
+            # ours are the drawn symbols under img/icons/; everything
+            # else on a desk is a file of hers
+            if "img/icons/" in tag:
+                continue
+            if 'class="is-photo"' in tag or 'class="is-drawn"' in tag:
+                photos_on_desks += 1
+            else:
+                untreated.append(
+                    "{}: {}".format(html_file.relative_to(d / "public"), tag[:90]))
+
     leaning = {s: b for s, b in rules.items()
                if ".desk .icon" in s and any("rotate" in x for x in b)}
     on_the_box = [s for s in leaning if not s.rstrip().endswith("img")]
@@ -2235,13 +2268,22 @@ def case_a_phone_desk_is_not_a_file_list(d: pathlib.Path) -> list[tuple[str, boo
         # rule was written for. A first photograph, a cover she put on
         # a project, her portrait on about me.txt — all her work, all
         # treated the same. Only a drawn `.svg` is one of our symbols.
-        ("every photograph on every desk is one of them",
-         all(len(re.findall(r'<img class="is-photo"',
-                            re.search(r'<main class="desk".*?</main>',
-                                      page(d, pg), re.S).group(0))) == n
-             for pg, n in (("index.html", 1),
-                           ("da/index.html", 5),
-                           ("graphic-design/index.html", 3)))),
+        # EVERY PICTURE ON EVERY DESK, rather than one, five and three.
+        # Those were how many photographs her desks happened to hold,
+        # so throwing one project away failed a case about how a
+        # photograph is drawn — and when she deletes the demo projects,
+        # which is the first thing she will do, all three numbers go.
+        #
+        # The rule itself is not about how many: anything on a desk
+        # that is NOT one of our drawn symbols is her work and is
+        # treated as such. Written that way it also catches the thing
+        # the count could not — a new desk, or a new kind of picture,
+        # arriving untreated.
+        ("every picture on every desk is either her work or a symbol"
+         " of ours", untreated == [], "; ".join(untreated[:2])),
+        ("and there are photographs on them to find, so this is not"
+         " vacuous", photos_on_desks >= 2,
+         "{} found".format(photos_on_desks)),
         ("her portrait among them, at its own shape and not a square",
          bool(re.search(r'data-vt="about-me-txt"[^>]*>\s*<img class="is-photo"'
                         r'[^>]*about\.[^>]*width="(?!160")',

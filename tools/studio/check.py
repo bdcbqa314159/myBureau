@@ -39,8 +39,44 @@ def check(what: str, held: bool, detail: str = "") -> None:
         failed += 1
 
 
+# A BUREAU OF OURS, AND WHAT IS IN IT.
+#
+# Three cases named one of her projects as the thing to move, to place,
+# or to offer as a probe — `da/theodora-01`, `graphic-design/calendar`,
+# `da/maison-cosette`. Deleting a demo project failed all three, and
+# DELETING THE DEMO PROJECTS IS THE FIRST THING SHE WILL DO when the
+# site becomes hers: the photographs in here are placeholders and her
+# own work replaces them. The suites would have gone red on her first
+# afternoon and stayed red.
+#
+# So the sandbox grows a bureau nobody but these cases touch. Written
+# as files rather than through the verbs, so a case about `move` is not
+# resting on `new_project` being right.
+OURS = "content/un-bureau"
+OUR_PROJECT = OURS + "/un-projet"
+OUR_SUB = OURS + "/un-sous-bureau"
+
+
+def _ours(tmp: pathlib.Path) -> None:
+    pixels = (ROOT / "kit/photos/01-landscape-1800x1200.jpg").read_bytes()
+    bureau = '+++\ntitle = "{t}"\ntemplate = "section.html"\n\n' \
+             '[extra]\nkind = "folder"\nband = false\nx = 80\ny = 80\n+++\n'
+    project = '+++\ntitle = "{t}"\n\n[extra]\nkind = "page"\n+++\n\nUn texte.\n'
+    for path, front, stem in ((OURS, bureau, "_index"),
+                              (OUR_SUB, bureau, "_index"),
+                              (OUR_PROJECT, project, "index")):
+        d = tmp / path
+        d.mkdir(parents=True, exist_ok=True)
+        for lang in ("", ".en"):
+            (d / "{}{}.md".format(stem, lang)).write_text(
+                front.format(t=path.split("/")[-1].replace("-", " ")),
+                encoding="utf-8")
+        (d / "01.jpg").write_bytes(pixels)
+
+
 def sandbox(tmp: pathlib.Path) -> pathlib.Path:
     shutil.copytree(ROOT / "content", tmp / "content")
+    _ours(tmp)
     # config.toml too, and not only so the identity cases have something
     # to edit: set_identity is the one verb that writes outside content/,
     # so without this line a test run would edit the real file.
@@ -400,16 +436,20 @@ def main() -> int:
     for d in got["desks"]:
         probe = pathlib.Path(tempfile.mkdtemp(prefix="studio-rx-"))
         _sh.copytree(ROOT / "content", probe / "content")
+        _ours(probe)              # the thing being moved is ours, not hers
         verbs.ROOT, verbs.CONTENT = probe, probe / "content"
         verbs.STUDIO, verbs.JOURNAL = probe / ".studio", probe / ".studio/journal.jsonl"
         verbs.TRASH = probe / ".studio/trash"
         # a probe that is not ALREADY in the destination, or the server
         # refuses for a different reason entirely ("il y est déjà") and
-        # the comparison is answering the wrong question
-        probe_item = ("content/graphic-design/calendar"
-                      if d["path"] in ("content/da", "content/da/theodora-01")
-                      else "content/da/theodora-01")
-        if d["path"] in (probe_item, "content"):
+        # the comparison is answering the wrong question.
+        #
+        # OURS, so this does not rest on which of her projects exist.
+        # It named two of them and swapped between them to avoid the
+        # already-there case; one project of our own in a bureau of our
+        # own answers the same question and cannot be deleted.
+        probe_item = OUR_PROJECT
+        if d["path"] in (probe_item, "content", OURS):
             _sh.rmtree(probe, ignore_errors=True); continue
         allowed = True
         try:
@@ -454,10 +494,12 @@ def main() -> int:
           (tmp / "content/da/theodora-01/index.md").exists()
           and not (tmp / "content/graphic-design/theodora-01").exists())
 
-    verbs.move("content/da/maison-cosette", "content/graphic-design")
+    # A SUB-BUREAU OF OURS. This moved `da/maison-cosette`, which is a
+    # folder of hers that happens to have children today.
+    verbs.move(OUR_SUB, "content/graphic-design")
     check("a bureau moves with its children",
-          (tmp / "content/graphic-design/maison-cosette/_index.md").exists()
-          and (tmp / "content/graphic-design/maison-cosette/01.jpg").exists())
+          (tmp / "content/graphic-design/un-sous-bureau/_index.md").exists()
+          and (tmp / "content/graphic-design/un-sous-bureau/01.jpg").exists())
     verbs.undo()
 
     for bad in [("content/da", "content/da/maison-cosette")]:
@@ -1551,7 +1593,10 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     # bare call raises when the guard is wrong, and an uncaught Refused
     # stops the whole suite at this line — so the failure was loud but
     # every check after it went unrun. This reports it and carries on.
-    said = refused(verbs.place, "content/da/theodora-02", 30, 40)
+    # OURS, AND IT IS ON A DESK. This named `da/theodora-02`; the thing
+    # the case is about is that anything drawn on a desk takes a
+    # position, not that that project exists.
+    said = refused(verbs.place, OUR_PROJECT, 30, 40)
     check("a thing on a desk can still be placed", said == "", said)
     if said == "":
         verbs.undo()
