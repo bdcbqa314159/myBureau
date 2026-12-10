@@ -116,6 +116,8 @@
     <img> so nothing reflows when it lands, and the CSS reins a tall one
     in by its height instead of stretching it to the icon's width.      -#}
 {%- set_global ic_photo = false -%}
+{%- set_global ic_drawn = false -%}
+{%- set_global ic_src = "" -%}
 {%- set ext = ic_title | split(pat=".") | last | lower -%}
 {%- if ext in ["mov", "mp4", "m4v", "avi", "webm"] -%}
   {%- set_global ic_pic = get_url(path="img/icons/movie.svg") -%}
@@ -177,19 +179,110 @@
   {%- if ic_from_assets and ic_declared | split(pat=".") | last | lower != "svg" -%}
     {%- set_global ic_photo = true -%}
     {%- set_global ic_shape = get_image_metadata(path=ic_declared) -%}
+    {%- set_global ic_src = ic_declared -%}
   {%- endif -%}
 {%- endif -%}
 {%- for a in ic_assets -%}
   {%- if a | split(pat="/") | last | split(pat=".") | first == "icon" -%}
-    {%- set_global ic_pic = get_url(path=a) -%}
-    {%- if a | split(pat=".") | last | lower == "svg" -%}
+    {#- ONE FILE, NOT ONE PER LANGUAGE — and this is the half that broke
+        the BUILD rather than the look of it.
+
+        A translated SECTION reports its colocated assets with the
+        language in front: `/en/graphic-design/icon.png`. A page does
+        not — a page's assets come back unprefixed in both languages —
+        which is why this waited for the first folder to be given a
+        face and never showed up on a project.
+
+        Asked about that prefixed path, `get_image_metadata` raced with
+        zola putting the per-language copy where it could see it, and
+        lost about five times in six:
+
+            Cannot find path: /en/graphic-design/icon.png
+
+        A LOTTERY ON THE DEPLOY, which is the worst shape a bug can
+        have here. Her preview serves French, so it renders perfectly
+        while the build that publishes the site fails — and what she
+        sees is her site quietly not updating any more.
+
+        Stripping it is the same thing gallery.html does to a
+        photograph and section.html does to `about.*`, for the same
+        reason, both of them already saying so in a comment: the file
+        is read from the default language's folder, where it is on disk
+        before the build starts. One measurement, one resized webp, and
+        both languages point at it.
+
+        It is also the only reading that is TRUE. There is one drawing,
+        not one per language — she drew it once. -#}
+    {%- set src = a -%}
+    {%- if lang != config.default_language -%}
+      {%- set src = a | replace(from="/" ~ lang ~ "/", to="/") -%}
+    {%- endif -%}
+    {%- set_global ic_pic = get_url(path=src) -%}
+    {%- if src | split(pat=".") | last | lower == "svg" -%}
       {%- set_global ic_photo = false -%}
     {%- else -%}
       {%- set_global ic_photo = true -%}
-      {%- set_global ic_shape = get_image_metadata(path=a) -%}
+      {%- set_global ic_shape = get_image_metadata(path=src) -%}
+      {%- set_global ic_src = src -%}
     {%- endif -%}
   {%- endif -%}
 {%- endfor -%}
+{#- A FACE SHE DREW IS A DRAWING, NOT A PHOTOGRAPH.
+
+    Her own folder picture arrives through the same drop as a
+    photograph and is the same kind of file, so everything above
+    treated it as her work: real proportions, filling the icon's whole
+    width, with a photograph's shadow on it.
+
+    Two things were wrong with that, and the first is what Bernardo
+    reported. OUR drawings reserve margins inside their square — the
+    art in `folder.svg` sits at x 10..150, y 37..130 of a 160 box, so
+    87.5% by 58% of what the icon has. A file she drops has no margins
+    at all: hers filled 96.8% by 100% of its own frame and landed on
+    the desk at ONE AND A HALF TIMES THE AREA of the folders beside
+    it. Nothing was wrong with her drawing or its resolution; the two
+    conventions simply never met.
+
+    The second: `box-shadow` is a BOX. On a photograph it is the
+    separation from the wallpaper and it is right. On a drawing with
+    transparent corners it draws a rectangle around nothing. The lift
+    on the anchor is a `drop-shadow` filter, which follows her alpha,
+    so a drawing already has the shadow it should have.
+
+    `ic_face` is HER NOTE, not a guess from the bytes — see
+    verbs.set_icon, which refuses to infer this because a folder she
+    drew and a photograph of one are the same file. The CSS puts her
+    drawing in the same square at the same margins, so the SVG's own
+    geometry decides the size and the two cannot drift. -#}
+{%- if ic_photo and ic_face == "folder" -%}
+  {%- set_global ic_drawn = true -%}
+  {%- set_global ic_photo = false -%}
+{%- endif -%}
+{#- AND IT GOES THROUGH THE PIPELINE, like every other picture on this
+    site. This was the one path that served a file of HERS raw: her
+    drawing was a 344KB PNG behind a 107px icon, on the first paint of
+    every page with a desk on it, while the first-photograph branch
+    thirty lines up has resized since the day it was written.
+
+    360 wide covers the largest an icon is ever drawn, twice over for a
+    retina screen — the same number, for the same reason, as above.
+
+    NOT WIDER THAN THE FILE IS. `resize_image` will scale a 64px
+    drawing up to 360 and hand back something bigger and softer than
+    what she gave us. The gallery learnt this one already.
+
+    A GIF IS LEFT ALONE: resizing one hands back a still, and the GIF
+    slot exists precisely because she wants it to move. -#}
+{%- if (ic_photo or ic_drawn) and ic_src != ""
+       and ic_src | split(pat=".") | last | lower != "gif" -%}
+  {%- set_global ic_want = 360 -%}
+  {%- if ic_want > ic_shape.width -%}
+    {%- set_global ic_want = ic_shape.width -%}
+  {%- endif -%}
+  {%- set small = resize_image(path=ic_src, width=ic_want, op="fit_width",
+                               format="webp", quality=74) -%}
+  {%- set_global ic_pic = small.url -%}
+{%- endif -%}
 {%- set ac = 12 + (ic_slot % 4) * 25 -%}
 {#- `round` hands back a float, so the grid used to write --y:20.0%
     beside a declared --y:70%. Both work; one of them looks like a bug. -#}
@@ -222,7 +315,7 @@
      arrives, so nothing reflows under the labels and a measurement taken
      early is not a measurement taken wrong. The SVGs are square; a
      photograph is whatever shape the work is, and says so. #}
-  {% if ic_photo %}<img class="is-photo" src="{{ ic_pic }}" width="{{ ic_shape.width }}" height="{{ ic_shape.height }}" alt="" decoding="async">
+  {% if ic_photo or ic_drawn %}<img class="{% if ic_drawn %}is-drawn{% else %}is-photo{% endif %}" src="{{ ic_pic }}" width="{{ ic_shape.width }}" height="{{ ic_shape.height }}" alt="" decoding="async">
   {% else %}<img src="{{ ic_pic }}" width="160" height="160" alt="">{% endif %}
   <span>{{ ic_title }}</span>
 </a>

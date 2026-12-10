@@ -285,6 +285,12 @@ Choisir l'une efface les deux autres — il n'y a jamais deux réponses à
 dossier est un dossier : lui donner la tête d'une photo, ce serait
 mentir sur ce que c'est. Mais le dessin peut être le tien.
 
+**La taille de ton fichier n'a pas d'importance.** Ton dessin est posé
+exactement là où les nôtres sont posés, donc il arrive sur le bureau à
+la même taille qu'eux, quelles que soient ses dimensions — inutile de
+le redimensionner avant. Le transparent autour d'un PNG reste
+transparent.
+
 À la main, ça marche aussi : mets dans le dossier un fichier appelé
 **`icon`** :
 
