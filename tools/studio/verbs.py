@@ -742,6 +742,109 @@ def _next_number(d: pathlib.Path) -> int:
     return (max(taken) + 1) if taken else 1
 
 
+# ---------------------------------------------------------------------
+# A PHOTOGRAPH BIGGER THAN ANY SCREEN
+# ---------------------------------------------------------------------
+# What she drops is a master off a camera: Bernardo's test file was
+# 5000x3333 and thirteen megabytes. The site never serves more than
+# 2400 of it — that is the ceiling the gallery's viewer, the desk's
+# preview and now the canvas's second candidate all stop at — so the
+# other 2600 pixels are carried by her repository, pushed to GitHub
+# every time, published, and downloaded by nobody.
+#
+# Thirty of those is four hundred megabytes of git history for a
+# portfolio of thirty photographs.
+#
+# 3200 ON THE LONGEST SIDE, not 2400, and the difference is for a
+# portrait: the engine resizes by WIDTH, so a 3:2 picture standing up
+# is only two thirds as wide as it is tall. Capping the long side at
+# 3200 leaves 2133 across, which is as near the 2400 ask as one number
+# can get without keeping pixels for the landscape case that nothing
+# will ever read.
+WEB_SIZE = 3200
+
+
+def how_big(f: pathlib.Path) -> tuple:
+    """(width, height) in pixels, read by macOS itself.
+
+    `()` when nothing here can say, which is every machine that is not
+    a Mac — CI included. The caller then leaves her file alone, which
+    is the right answer for a tool whose whole job is her Mac.
+
+    NOT `sips -g orientation`, WHICH LIES. It reports `<nil>` for a
+    file that provably carries the tag — checked by hand on a JPEG
+    with an EXIF block written for the purpose. The two dimensions it
+    does report are right.
+    """
+    if sys.platform != "darwin" or not shutil.which("sips"):
+        return ()
+    r = subprocess.run(["sips", "-g", "pixelWidth", "-g", "pixelHeight", str(f)],
+                       capture_output=True, text=True)
+    got = re.findall(r"pixel(?:Width|Height):\s*(\d+)", r.stdout)
+    return (int(got[0]), int(got[1])) if len(got) == 2 else ()
+
+
+def web_sized(dest: pathlib.Path, ext: str) -> "pathlib.Path | None":
+    """Resample a photograph nobody's screen can use. Her file is kept.
+
+    Hands back where the original was put, or None if it was left
+    alone. `sips` is macOS's own, so this adds no dependency to the
+    three steps she has to follow — and on anything else it does
+    nothing at all rather than pretending.
+
+    FOUR THINGS IT WILL NOT DO, each one measured rather than assumed:
+
+      a GIF             resampling one hands back a still, and the GIF
+                        slot exists because she wants it to move
+      upscale           `sips -Z` RESAMPLES UP as readily as down — a
+                        400x200 file came back 3200x1600 — so the
+                        measurement decides whether to call it at all.
+                        TAKING THAT GUARD OUT CHANGES NOTHING
+                        OBSERVABLE, which was worth knowing: the "only
+                        if smaller" test below is what actually keeps an
+                        inflated file off the page, because upscaling
+                        always costs bytes. The measurement is there so
+                        the work is not done in the first place
+      make it heavier   a PNG came back 123KB from 40KB, because this
+                        re-encodes without optimising. If the result
+                        is not smaller it is thrown away and her file
+                        stands
+      lose her original it goes to the bin, like everything else this
+                        panel takes away, and stays there as long as
+                        the journal remembers the drop. The file she
+                        dragged IN never moved: it is still wherever it
+                        was on her disk, which is the copy that matters
+
+    EXIF ORIENTATION SURVIVES. A JPEG carrying Orientation=6 comes out
+    the other side still carrying it, so a photograph off a phone is
+    oriented exactly as it was before — checked on a file with the tag
+    written in by hand, because `sips -g orientation` cannot be used to
+    check it.
+    """
+    if ext == ".gif":
+        return None
+    shape = how_big(dest)
+    if not shape or max(shape) <= WEB_SIZE:
+        return None
+    small = dest.with_name(dest.name + ".studio-web")
+    r = subprocess.run(["sips", "-Z", str(WEB_SIZE), "-s", "formatOptions", "85",
+                        str(dest), "--out", str(small)],
+                       capture_output=True, text=True)
+    if r.returncode != 0 or not small.exists():
+        small.unlink(missing_ok=True)
+        return None
+    if small.stat().st_size >= dest.stat().st_size:
+        small.unlink()
+        return None
+    TRASH.mkdir(parents=True, exist_ok=True)
+    bin_ = TRASH / str(int(time.time() * 1000))
+    bin_.mkdir(exist_ok=True)
+    kept = bin_ / dest.name
+    shutil.move(str(dest), str(kept))
+    os.replace(small, dest)
+    return kept
+
+
 def add_image(item: str, name: str, data: bytes) -> dict:
     d = a_project(item)
     ext = pathlib.Path(name).suffix.lower()
@@ -765,8 +868,37 @@ def add_image(item: str, name: str, data: bytes) -> dict:
     tmp = dest.with_name(dest.name + ".studio-tmp")
     tmp.write_bytes(data)
     os.replace(tmp, dest)
-    record("add_image", [], [{"from": "", "to": rel(dest)}])
-    return {"named": dest.name}
+    # AFTER IT IS SAFELY HERS, and before the journal is written. Her
+    # file is in the bin either way, so the worst this can do is
+    # nothing — see web_sized.
+    #
+    # `Annuler` still means what it always did: the photograph goes
+    # away. It does not put the master back in its place, because the
+    # master was never on the page; it is in the bin, where she can
+    # reach it.
+    kept = web_sized(dest, ext)
+    # AND THE MASTER GOES IN THE JOURNAL TOO, or it is destroyed by the
+    # next thing she does. `forget_the_oldest` sweeps the bin against
+    # what the journal NAMES — correctly, so a directory is only
+    # removed once no entry can ask for it back — and the first version
+    # of this kept the master in the bin without writing it down. The
+    # `record` on the very next line swept it. It would have shipped as
+    # "the original is in the bin" with the original gone; the case in
+    # tools/studio/check.py caught it.
+    #
+    # Recorded as a creation rather than a move, so `Annuler` bins it
+    # again instead of putting the master on the page — undoing a drop
+    # means the photograph goes away, which is what it has always
+    # meant. Her own file never moved from wherever she dragged it.
+    moves = [{"from": "", "to": rel(dest)}]
+    if kept is not None:
+        moves.append({"from": "", "to": rel(kept)})
+    record("add_image", [], moves)
+    out = {"named": dest.name}
+    if kept is not None:
+        out["web"] = WEB_SIZE
+        out["kept"] = rel(kept)
+    return out
 
 
 # What a new thing is called before she renames it, and what the engine

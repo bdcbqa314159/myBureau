@@ -1601,7 +1601,21 @@ look.addEventListener("drop", async (e) => {
                    about: "ta photo de présentation est en place",
                    doc: "le dossier est en place" }[as]
                  || `${f.name} ajoutée`;
-    tell(out ? said : `${f.name} refusée`);
+    // AND IF IT WAS TOO BIG FOR ANY SCREEN, say so. A photograph off a
+    // camera is four times wider than the widest thing this site ever
+    // serves, so it is resampled on the way in and the original goes to
+    // the bin — see verbs.web_sized. Silently rewriting a file of hers
+    // would be the panel doing something behind her back, which is the
+    // one thing it is not allowed to do.
+    // `out.did`, NOT `out`. The server answers {did, tree, n} — the
+    // verb's own reply is nested, and reading it from the top level is
+    // a sentence that silently never appears.
+    const grew = out && out.did && out.did.web;
+    const shrank = grew
+      ? `${said} — réduite à ${grew} px pour le web ;`
+        + ` ton fichier d'origine n'a pas bougé`
+      : said;
+    tell(out ? shrank : `${f.name} refusée`);
   }
 });
 

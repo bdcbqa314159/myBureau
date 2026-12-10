@@ -492,6 +492,7 @@ def main() -> int:
     gate_cases(tmp)
     dossier_cases(tmp)
     affiche_cases(tmp)
+    web_size_cases(tmp)
     honesty_cases(tmp)
     identity_cases(tmp)
 
@@ -1632,6 +1633,89 @@ def dossier_cases(tmp: pathlib.Path) -> None:
               verbs.photographs_in(tmp / busy) == ["01.jpg"])
     check("and a film is still refused, for its own reason",
           refused(verbs.add_doc, "content/da/junes-cry", "x.pdf", pdf) != "")
+
+
+def web_size_cases(tmp: pathlib.Path) -> None:
+    """A photograph off a camera is made web-sized on the way in.
+
+    WHAT SHE DROPS IS A MASTER. Bernardo's test file was 5000x3333 and
+    thirteen megabytes; the widest thing this site ever serves is 2400.
+    The rest is carried by her repository, pushed every time, published,
+    and downloaded by nobody — four hundred megabytes of git history for
+    thirty photographs.
+
+    `sips` is macOS's own, so this costs her nothing: no fourth step in
+    a path that is Homebrew, GitHub Desktop, double-click. On anything
+    else it does nothing at all rather than pretending, and CI is Linux,
+    so the half that needs it is skipped HERE, named, loudly.
+
+    THE HALF THAT IS CHECKED EVERYWHERE is the one that would be a
+    disaster: that a photograph small enough is stored EXACTLY as she
+    gave it. `sips -Z` resamples UP as readily as down — a 400x200 file
+    came back 3200x1600 — so a cap written without a measurement first
+    would quietly inflate every small picture she owns.
+    """
+    mac = sys.platform == "darwin" and bool(shutil.which("sips"))
+    print("\n  -- a photograph bigger than any screen --\n")
+    if not mac:
+        print("  ---- no sips on this machine (it is macOS-only), so the CAP")
+        print("       itself is NOT checked here. The no-op is.\n")
+
+    page = verbs.new_project("content/da", "une page", "page")["made"]
+    d = tmp / page
+
+    # ---- true on every machine ---------------------------------------
+    small = (ROOT / "kit/photos/06-small-400x300.jpg").read_bytes()
+    named = verbs.add_image(page, "06-small-400x300.jpg", small)["named"]
+    check("a photograph small enough is stored exactly as she gave it",
+          (d / named).read_bytes() == small)
+    check("and nothing is upscaled to the ceiling, which sips would do"
+          " on its own", verbs.how_big(d / named) in ((400, 300), ()))
+
+    moving = (ROOT / "kit/icons/icon-loop.gif").read_bytes()
+    gif = verbs.add_image(page, "icon-loop.gif", moving)["named"]
+    check("a GIF is never resampled, because a resampled GIF stops moving",
+          (d / gif).read_bytes() == moving)
+
+    if not mac:
+        return
+
+    # ---- the cap itself, her Mac only --------------------------------
+    # THE FIXTURE IS MADE WITH THE TOOL UNDER TEST, on purpose: nothing
+    # in kit/ is over the ceiling, and committing a four-thousand-pixel
+    # photograph to a public repository to prove a point about weight
+    # would be a poor joke. `sips -Z` upscales, which is the very
+    # behaviour the verb has to guard against.
+    master = tmp / "master.jpg"
+    subprocess.run(["sips", "-Z", "4000",
+                    str(ROOT / "kit/photos/01-landscape-1800x1200.jpg"),
+                    "--out", str(master)], capture_output=True)
+    raw = master.read_bytes()
+    check("the fixture really is over the ceiling",
+          max(verbs.how_big(master)) > verbs.WEB_SIZE, str(verbs.how_big(master)))
+
+    out = verbs.add_image(page, "master.jpg", raw)
+    f = d / out["named"]
+    check("a photograph too big for any screen is resampled",
+          max(verbs.how_big(f)) == verbs.WEB_SIZE, str(verbs.how_big(f)))
+    check("so the file on the page is lighter than the master",
+          f.stat().st_size < len(raw),
+          "{} vs {}".format(f.stat().st_size, len(raw)))
+    check("and it is not the bytes she dropped any more",
+          f.read_bytes() != raw)
+    # THE ONE THAT MATTERS. Rewriting a file of hers is only acceptable
+    # because the original is still somewhere she can reach.
+    check("her master is in the bin, whole",
+          "kept" in out and (tmp / out["kept"]).is_file()
+          and (tmp / out["kept"]).read_bytes() == raw, str(out))
+    check("and the answer says what happened, so the panel can tell her",
+          out.get("web") == verbs.WEB_SIZE, str(out))
+
+    # AND UNDO STILL MEANS WHAT IT MEANT. It takes the photograph off
+    # the page; it was never a promise to put the master back where the
+    # master never was.
+    verbs.undo()
+    check("Annuler still takes the photograph away", not f.exists())
 
 
 def affiche_cases(tmp: pathlib.Path) -> None:

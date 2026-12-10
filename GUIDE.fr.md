@@ -146,6 +146,14 @@ Tu peux :
 - **cliquer un projet** pour voir ses photos
 - **déposer des photos** dessus : elles sont numérotées toutes seules.
   La première est l'icône du projet.
+
+> **Tu peux déposer tes fichiers d'origine, tels qu'ils sortent de
+> l'appareil.** Une photo trop grande pour n'importe quel écran est
+> réduite à 3200 px au moment où tu la déposes — le site n'en affiche
+> jamais plus de 2400, et garder le reste alourdirait ton dossier pour
+> rien. Le panneau te le dit quand il le fait. **Ton fichier d'origine
+> ne bouge pas** : il reste là où tu l'as pris, et une copie part dans
+> la corbeille du panneau.
 - **réordonner** les photos en les faisant glisser
 - **Annuler** : reprend la dernière chose faite, même une photo jetée
 
