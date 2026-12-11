@@ -102,6 +102,15 @@ def site(tmp: pathlib.Path) -> pathlib.Path:
             shutil.copytree(src, d / name, symlinks=True)
         else:
             shutil.copyfile(src, d / name)
+    # A BUREAU OF OURS, ALWAYS. Every case that needed somewhere to put
+    # a project put it in `content/da` — twenty-six places — so when she
+    # renames her bureaus or makes her own, which is the whole point of
+    # the thing, 29 of 66 cases held. The host is ours now and the cases
+    # do not have to ask for it.
+    a_bureau(d)
+    # AND A SECOND ONE, because one case is about the same project name
+    # in two different bureaus — it used `da` and `graphic-design`.
+    a_bureau(d, "un-autre-bureau", at=(58, 62))
     return d
 
 
@@ -214,11 +223,11 @@ def page(d: pathlib.Path, rel: str) -> str:
 
 def case_no_icon(d: pathlib.Path) -> list[tuple[str, bool]]:
     """A project with no icon file and no declared icon."""
-    p = d / "content" / "da" / "sans-icone"
+    p = d / "content" / "un-bureau" / "sans-icone"
     p.mkdir()
     (p / "index.md").write_text(FRONT.format(title="sans icone.png", extra=""))
     ok, log = build(d)
-    h = page(d, "da/index.html")
+    h = page(d, "un-bureau/index.html")
     return [
         ("builds", ok),
         ("the project appears on the bureau", "sans icone.png" in h),
@@ -235,16 +244,16 @@ def case_shouting_extension(d: pathlib.Path) -> list[tuple[str, bool]]:
     TITLE extension, which still decides the drawn icon when a folder has
     no picture at all.
     """
-    p = d / "content" / "da" / "criard"
+    p = d / "content" / "un-bureau" / "criard"
     p.mkdir()
     (p / "index.md").write_text(FRONT.format(title="CRIARD.JPG", extra=""))
     shutil.copyfile(ROOT / "kit/photos/01-landscape-1800x1200.jpg", p / "GRANDE.JPG")
-    q = d / "content" / "da" / "criard-vide"
+    q = d / "content" / "un-bureau" / "criard-vide"
     q.mkdir()
     (q / "index.md").write_text(FRONT.format(title="VIDE.JPG", extra=""))
     ok, log = build(d)
-    h = page(d, "da/criard/index.html")
-    desk = page(d, "da/index.html")
+    h = page(d, "un-bureau/criard/index.html")
+    desk = page(d, "un-bureau/index.html")
 
     def img_of(slug: str) -> str:
         m = re.search(r'<a class="icon[^"]*"[^>]*data-vt="' + re.escape(slug)
@@ -255,21 +264,21 @@ def case_shouting_extension(d: pathlib.Path) -> list[tuple[str, bool]]:
         ("builds", ok),
         ("the capitalised image is resized like any other", "processed_images" in h),
         ("GRANDE.JPG is recognised as a picture and becomes the icon",
-         "is-photo" in img_of("da-criard")),
+         "is-photo" in img_of("un-bureau-criard")),
         ("with no picture at all, VIDE.JPG still picks the drawn photo icon",
-         "icons/photo.svg" in img_of("da-criard-vide")),
+         "icons/photo.svg" in img_of("un-bureau-criard-vide")),
     ]
 
 
 def case_same_name_twice(d: pathlib.Path) -> list[tuple[str, bool]]:
     """The same project name in two different bureaus."""
-    for parent in ("da", "graphic-design"):
+    for parent in ("un-bureau", "un-autre-bureau"):
         p = d / "content" / parent / "jumeau"
         p.mkdir()
         (p / "index.md").write_text(FRONT.format(title="jumeau.pdf", extra=""))
     ok, log = build(d)
-    a = re.findall(r"view-transition-name:([\w-]+)", page(d, "da/jumeau/index.html"))
-    b = re.findall(r"view-transition-name:([\w-]+)", page(d, "graphic-design/jumeau/index.html"))
+    a = re.findall(r"view-transition-name:([\w-]+)", page(d, "un-bureau/jumeau/index.html"))
+    b = re.findall(r"view-transition-name:([\w-]+)", page(d, "un-autre-bureau/jumeau/index.html"))
     return [
         ("builds", ok),
         ("both pages exist", bool(a) and bool(b)),
@@ -318,11 +327,11 @@ def case_no_position(d: pathlib.Path) -> list[tuple[str, bool]]:
 
 def case_awkward_name(d: pathlib.Path) -> list[tuple[str, bool]]:
     """Spaces, an apostrophe and an accent in a folder name."""
-    p = d / "content" / "da" / "l'ete prochain"
+    p = d / "content" / "un-bureau" / "l'ete prochain"
     p.mkdir()
     (p / "index.md").write_text(FRONT.format(title="l'été prochain.jpg", extra=""))
     ok, log = build(d)
-    h = page(d, "da/index.html")
+    h = page(d, "un-bureau/index.html")
     href = re.search(r'href="([^"]*ete-prochain[^"]*)"', h)
     landed = href and (d / "public" / href.group(1).split("/myBureau/")[-1] / "index.html").exists()
     return [
@@ -334,11 +343,11 @@ def case_awkward_name(d: pathlib.Path) -> list[tuple[str, bool]]:
 
 def case_empty_project(d: pathlib.Path) -> list[tuple[str, bool]]:
     """A project page with no images at all — the half-finished one."""
-    p = d / "content" / "da" / "a-venir"
+    p = d / "content" / "un-bureau" / "a-venir"
     p.mkdir()
     (p / "index.md").write_text(FRONT.format(title="a venir.txt", extra=""))
     ok, log = build(d)
-    h = page(d, "da/a-venir/index.html")
+    h = page(d, "un-bureau/a-venir/index.html")
     return [
         ("builds", ok),
         ("the page still renders its text", "Un texte." in h),
@@ -348,17 +357,17 @@ def case_empty_project(d: pathlib.Path) -> list[tuple[str, bool]]:
 
 def case_untranslated_page(d: pathlib.Path) -> list[tuple[str, bool]]:
     """A page added in French only, after the English site exists."""
-    p = d / "content" / "da" / "nouveau"
+    p = d / "content" / "un-bureau" / "nouveau"
     p.mkdir()
     (p / "index.md").write_text(FRONT.format(title="nouveau.jpg", extra=""))
     ok, log = build(d)
     return [
         ("builds", ok),
-        ("it is on the French bureau", "nouveau.jpg" in page(d, "da/index.html")),
+        ("it is on the French bureau", "nouveau.jpg" in page(d, "un-bureau/index.html")),
         ("the English bureau is not broken by its absence",
-         "<nav" in page(d, "en/da/index.html")),
+         "<nav" in page(d, "en/un-bureau/index.html")),
         ("tools/i18n.py names it as missing",
-         "da/nouveau" in subprocess.run([sys.executable, str(d / "tools/i18n.py")],
+         "un-bureau/nouveau" in subprocess.run([sys.executable, str(d / "tools/i18n.py")],
                                         cwd=d, capture_output=True, text=True).stdout),
     ]
 
@@ -377,7 +386,7 @@ def case_the_panel_sees_what_the_site_renders(d: pathlib.Path) -> list[tuple[str
     # It would open as a window if it had anything in it, and opens a
     # page because it does not. Without this in the tree the clause never
     # fires and the guard below cannot tell whether the panel knows.
-    vide = d / "content" / "da" / "vide"
+    vide = d / "content" / "un-bureau" / "vide"
     vide.mkdir()
     (vide / "_index.md").write_text(FRONT.format(
         title="vide", extra='template = "section.html"\n'))
@@ -542,10 +551,10 @@ def case_wallpaper_lives_in_the_folder(d: pathlib.Path) -> list[tuple[str, bool]
         # and pellicules is the gallery. Each is a different thing and
         # none of them is the default.
         ("DA is a desk and keeps its own wallpaper",
-         wall("da/index.html").startswith("wallpaper.")),
+         wall("un-bureau/index.html").startswith("wallpaper.")),
         ("graphic design is a desk too, as the brief pairs it with DA",
-         wall("graphic-design/index.html").startswith("wallpaper.")
-         and '<main class="desk"' in page(d, "graphic-design/index.html")),
+         wall("un-autre-bureau/index.html").startswith("wallpaper.")
+         and '<main class="desk"' in page(d, "un-autre-bureau/index.html")),
         # IT IS A CANVAS NOW, not a road — it holds photographs itself
         # and she puts each one where she wants it. What this case is
         # about is unchanged: a wallpaper belongs to a desk, and this
@@ -554,7 +563,7 @@ def case_wallpaper_lives_in_the_folder(d: pathlib.Path) -> list[tuple[str, bool]
          wall("travail-selectionne/index.html") == "none"
          and 'class="canvas"' in page(d, "travail-selectionne/index.html")),
         ("and the canvas belongs to it alone, not to a desk",
-         'class="canvas"' not in page(d, "graphic-design/index.html")),
+         'class="canvas"' not in page(d, "un-autre-bureau/index.html")),
         ("and neither does a folder on a desk — it is a page too",
          wall("da/maison-cosette/index.html") == "none"),
         ("a wallpaper left beside a page is not rendered as one of her"
@@ -605,14 +614,14 @@ def case_declared_wallpaper(d: pathlib.Path) -> list[tuple[str, bool]]:
 
 def case_alt_text(d: pathlib.Path) -> list[tuple[str, bool]]:
     """Alt text written in front matter reaches the image."""
-    p = d / "content" / "da" / "decrit"
+    p = d / "content" / "un-bureau" / "decrit"
     p.mkdir()
     (p / "index.md").write_text(
         '+++\ntitle = "decrit.jpg"\n\n[extra.alt]\n"01.jpg" = "Une plage au crepuscule."\n+++\n\nUn texte.\n')
     shutil.copyfile(ROOT / "kit/photos/01-landscape-1800x1200.jpg", p / "01.jpg")
     shutil.copyfile(ROOT / "kit/photos/07-busy-1600x1000.jpg", p / "02.jpg")
     ok, log = build(d)
-    h = page(d, "da/decrit/index.html")
+    h = page(d, "un-bureau/decrit/index.html")
     return [
         ("builds", ok),
         ("the described photograph carries its description",
@@ -622,7 +631,8 @@ def case_alt_text(d: pathlib.Path) -> list[tuple[str, bool]]:
     ]
 
 
-def a_project(d: pathlib.Path, into: str = "da", name: str = "un-projet",
+def a_project(d: pathlib.Path, into: str = "un-bureau",
+              name: str = "un-projet",
               title: "str | None" = None, photographs: int = 1,
               kind: str = "page", extra: str = "") -> pathlib.Path:
     """A project of OURS, with photographs of ours, in both languages.
@@ -645,7 +655,7 @@ def a_project(d: pathlib.Path, into: str = "da", name: str = "un-projet",
     return q
 
 
-def a_film(d: pathlib.Path, into: str = "da", name: str = "un-film",
+def a_film(d: pathlib.Path, into: str = "un-bureau", name: str = "un-film",
            poster: bool = True) -> pathlib.Path:
     """A film of ours: the clip, and the affiche that is its face."""
     q = a_project(d, into, name, photographs=0, kind="video")
@@ -657,7 +667,8 @@ def a_film(d: pathlib.Path, into: str = "da", name: str = "un-film",
 
 
 def a_bureau(d: pathlib.Path, name: str = "un-bureau",
-             extra: str = "", wallpaper: bool = True) -> pathlib.Path:
+             extra: str = "", wallpaper: bool = True,
+             at: tuple = (80, 80)) -> pathlib.Path:
     """A BUREAU of ours on the main desktop, so a case that needs a desk
     does not need one of hers.
 
@@ -668,15 +679,17 @@ def a_bureau(d: pathlib.Path, name: str = "un-bureau",
     for lang in ("", ".en"):
         (q / "_index{}.md".format(lang)).write_text(
             '+++\ntitle = "{t}"\ntemplate = "section.html"\n\n'
-            '[extra]\nkind = "folder"\nband = false\nx = 80\ny = 80\n{x}+++\n'
-            .format(t=name.replace("-", " "), x=extra), encoding="utf-8")
+            '[extra]\nkind = "folder"\nband = false\nx = {x1}\ny = {y1}\n{x}+++\n'
+            .format(t=name.replace("-", " "), x=extra,
+                    x1=at[0], y1=at[1]), encoding="utf-8")
     if wallpaper:
         (q / "wallpaper.jpg").write_bytes(
             (ROOT / "kit/wallpapers/wallpaper-calm-2000x1125.jpg").read_bytes())
     return q
 
 
-def a_folder(d: pathlib.Path, into: str = "da", name: str = "un-dossier",
+def a_folder(d: pathlib.Path, into: str = "un-bureau",
+             name: str = "un-dossier",
              children: int = 2, extra: str = "") -> pathlib.Path:
     """A folder of ours with things inside it — a second-class folder,
     which renders as a page and wears a folder's face on the desk."""
@@ -846,7 +859,7 @@ def case_second_level_page(d: pathlib.Path) -> list[tuple[str, bool]]:
     maniere tres simple". So a folder at that depth is a piece of work,
     and it gets the project page — title, description, photographs.
     """
-    p = d / "content" / "graphic-design" / "sous-dossier"
+    p = d / "content" / "un-autre-bureau" / "sous-dossier"
     p.mkdir()
     (p / "_index.md").write_text(
         FRONT.format(title="sous dossier", extra='template = "page.html"\n')
@@ -854,16 +867,16 @@ def case_second_level_page(d: pathlib.Path) -> list[tuple[str, bool]]:
     shutil.copyfile(ROOT / "kit/photos/01-landscape-1800x1200.jpg", p / "01.jpg")
     shutil.copyfile(ROOT / "kit/photos/07-busy-1600x1000.jpg", p / "02.jpg")
     ok, log = build(d)
-    desk = page(d, "graphic-design/index.html")
-    own = page(d, "graphic-design/sous-dossier/index.html")
+    desk = page(d, "un-autre-bureau/index.html")
+    own = page(d, "un-autre-bureau/sous-dossier/index.html")
     return [
         ("builds", ok),
         ("no window is built for it on the bureau's desk",
          "win-folder" not in desk),
         ("and its icon does not try to open one",
-         'data-window="folder-graphic-design-sous-dossier"' not in desk),
+         'data-window="folder-un-autre-bureau-sous-dossier"' not in desk),
         ("the icon is a plain link to its page, so it works without JavaScript",
-         bool(re.search(r'href="[^"]*graphic-design/sous-dossier/"', desk))),
+         bool(re.search(r'href="[^"]*un-autre-bureau/sous-dossier/"', desk))),
         ("that page is the project page, not another desk",
          'class="project"' in own and '<main class="desk"' not in own),
         ("it carries no wallpaper", "--wallpaper" not in own),
@@ -925,7 +938,7 @@ def case_what_a_file_does(d: pathlib.Path) -> list[tuple[str, bool]]:
     video is a film, and a folder with nothing to show has nothing to
     preview. `opens = "page"` is the one way to ask for the page instead.
     """
-    base = d / "content" / "da"
+    base = d / "content" / "un-bureau"
     for name, title, extra, files in (
         ("une-image", "une image.png", "", ("01.jpg",)),
         ("un-dossier-pdf", "un dossier.pdf", "", ("01.jpg",)),
@@ -943,7 +956,7 @@ def case_what_a_file_does(d: pathlib.Path) -> list[tuple[str, bool]]:
                 b"\x00\x00\x00\x18ftypmp42" if f.endswith(".mp4")
                 else (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes())
     ok, log = build(d)
-    h = page(d, "da/index.html")
+    h = page(d, "un-bureau/index.html")
     desk = re.search(r'<main class="desk".*?</main>', h, re.S)
     body = desk.group(0) if desk else ""
 
@@ -958,15 +971,15 @@ def case_what_a_file_does(d: pathlib.Path) -> list[tuple[str, bool]]:
 
     return [
         ("builds", ok),
-        ("a .png previews", found.get("da-une-image") == "preview"),
+        ("a .png previews", found.get("un-bureau-une-image") == "preview"),
         ("a .pdf previews too — the name does not decide this",
-         found.get("da-un-dossier-pdf") == "preview"),
-        ("no extension previews as well", found.get("da-sans-extension") == "preview"),
+         found.get("un-bureau-un-dossier-pdf") == "preview"),
+        ("no extension previews as well", found.get("un-bureau-sans-extension") == "preview"),
         ('opens = "page" goes straight to the page',
-         found.get("da-plein-ecran") == "page"),
+         found.get("un-bureau-plein-ecran") == "page"),
         ("a project with nothing to show navigates rather than opening an empty window",
-         found.get("da-rien-a-voir") == "page"),
-        ("a folder with a video is still a film", found.get("da-un-clip") == "film"),
+         found.get("un-bureau-rien-a-voir") == "page"),
+        ("a folder with a video is still a film", found.get("un-bureau-un-clip") == "film"),
         ("every window promised was built", dangling(h) == []),
     ]
 
@@ -985,7 +998,7 @@ def case_prune_keeps_what_the_site_asks_for(d: pathlib.Path) -> list[tuple[str, 
     # found nothing, and deleted a PDF the page frames. The check below
     # had its own copy of the same matching, with the same blind spot, so
     # it agreed.
-    doc = d / "content" / "da" / "dossier"
+    doc = d / "content" / "un-bureau" / "dossier"
     doc.mkdir()
     (doc / "index.md").write_text(FRONT.format(title="le dossier.pdf", extra=""))
     (doc / "dossier.pdf").write_bytes(TINY_PDF)
@@ -1071,7 +1084,7 @@ def case_every_page_can_say_what_it_is(d: pathlib.Path) -> list[tuple[str, bool]
     assert txt.endswith("+++"), "the gallery front matter is not shaped as expected"
     idx.write_text(txt[: -3] + '[extra.alt]\n"01.jpg" = "Une description."\n+++\n',
                    encoding="utf-8")
-    a_project(d, "da", "un-titre", title="un titre.jpeg")
+    a_project(d, "un-bureau", "un-titre", title="un titre.jpeg")
     ok, log = build(d)
     pages = list((d / "public").rglob("*.html"))
     gal = page(d, "une-galerie/index.html")
@@ -1084,9 +1097,9 @@ def case_every_page_can_say_what_it_is(d: pathlib.Path) -> list[tuple[str, bool]
          all(re.search(r"<h1\b", p.read_text(encoding='utf-8')) for p in pages)),
         ("a project page's h1 is its title",
          bool(re.search(r'<h1[^>]*>un titre\.jpeg</h1>',
-                        page(d, "da/un-titre/index.html")))),
+                        page(d, "un-bureau/un-titre/index.html")))),
         ("a desk's h1 is the bureau's name",
-         bool(re.search(r'<h1[^>]*>DA</h1>', page(d, "da/index.html")))),
+         bool(re.search(r'<h1[^>]*>un bureau</h1>', page(d, "un-bureau/index.html")))),
         ("no photograph in the gallery is a link called nothing", unnamed == []),
         ("where she wrote alt text, the photograph speaks for itself",
          bool(described) and 'aria-label' not in described.group(0)),
@@ -1182,7 +1195,7 @@ def case_a_film_wears_its_own_frame(d: pathlib.Path) -> list[tuple[str, bool]]:
     SPOKEN_FOR, so it never appears among them) but it IS a picture in
     the folder, and that is what makes this work.
     """
-    bureau = d / "content" / "da"
+    bureau = d / "content" / "un-bureau"
     film = bureau / "clip-sans-photo"
     film.mkdir()
     (film / "index.md").write_text(FRONT.format(title="un film.mov", extra=""))
@@ -1191,18 +1204,18 @@ def case_a_film_wears_its_own_frame(d: pathlib.Path) -> list[tuple[str, bool]]:
     shutil.copyfile(ROOT / "kit/films/affiche-1600x900.jpg", film / "poster.jpg")
 
     ok, log = build(d)
-    desk = page(d, "da/index.html")
+    desk = page(d, "un-bureau/index.html")
     icons = re.findall(r'<a class="icon".*?</a>', desk, re.S)
-    mine = next((i for i in icons if 'data-vt="da-clip-sans-photo"' in i), "")
-    win = re.search(r'<dialog class="win win-film"[^>]*id="film-da-clip-sans-photo"[^>]*>.*?</dialog>',
+    mine = next((i for i in icons if 'data-vt="un-bureau-clip-sans-photo"' in i), "")
+    win = re.search(r'<dialog class="win win-film"[^>]*id="film-un-bureau-clip-sans-photo"[^>]*>.*?</dialog>',
                     desk, re.S)
-    inner = page(d, "da/clip-sans-photo/index.html")
+    inner = page(d, "un-bureau/clip-sans-photo/index.html")
     return [
         ("builds", ok),
         ("the film has an icon on the desk", bool(mine)),
         ("and it is the affiche, not a drawn film strip",
          "processed_images" in mine and "movie.svg" not in mine),
-        ("clicking it opens the film window", 'data-window="film-da-clip-sans-photo"' in mine),
+        ("clicking it opens the film window", 'data-window="film-un-bureau-clip-sans-photo"' in mine),
         ("the window exists to be opened", bool(win)),
         ("and shows the frame before anything is played",
          bool(win) and "poster=" in win.group(0)),
@@ -1226,7 +1239,7 @@ def case_a_document_is_shown(d: pathlib.Path) -> list[tuple[str, bool]]:
     click opens. Previewing the cover and never showing the document is
     exactly the medley this is meant to end.
     """
-    bureau = d / "content" / "da"
+    bureau = d / "content" / "un-bureau"
     plain = bureau / "dossier-nu"
     plain.mkdir()
     (plain / "index.md").write_text(FRONT.format(title="le dossier.pdf", extra=""))
@@ -1261,10 +1274,10 @@ def case_a_document_is_shown(d: pathlib.Path) -> list[tuple[str, bool]]:
     (bare / "nu.pdf").write_bytes(TINY_PDF)
 
     ok, log = build(d)
-    desk = page(d, "da/index.html")
-    nu = page(d, "da/dossier-nu/index.html")
-    cv = page(d, "da/dossier-couverture/index.html")
-    sans = page(d, "da/dossier-sans-pages/index.html")
+    desk = page(d, "un-bureau/index.html")
+    nu = page(d, "un-bureau/dossier-nu/index.html")
+    cv = page(d, "un-bureau/dossier-couverture/index.html")
+    sans = page(d, "un-bureau/dossier-sans-pages/index.html")
     icons = re.findall(r'<a class="icon".*?</a>', desk, re.S)
     icon_of = lambda slug: next(
         (i for i in icons if 'data-vt="{}"'.format(slug) in i), "")
@@ -1314,8 +1327,8 @@ def case_a_document_is_shown(d: pathlib.Path) -> list[tuple[str, bool]]:
          bool(re.search(r"\.proj-open img\s*\{[^}]*max-height", plain_css))
          and not re.search(r"\.proj-doc img\s*\{[^}]*(max-)?height", plain_css)),
         ("clicking it is what opens the dossier",
-         'href="#dossier-da-dossier-nu"' in nu
-         and 'id="dossier-da-dossier-nu"' in nu),
+         'href="#dossier-un-bureau-dossier-nu"' in nu
+         and 'id="dossier-un-bureau-dossier-nu"' in nu),
         # AND IT SCROLLS IN THE POP-FRONT, which is the frameless
         # full-screen dialog a photograph on a desk opens into.
         ("the pop-front is that frameless window, not one of its own",
@@ -1339,18 +1352,18 @@ def case_a_document_is_shown(d: pathlib.Path) -> list[tuple[str, bool]]:
         ("nor asks for one with a download attribute",
          "download" not in re.sub(r'<img[^>]*>', '', nu)),
         ("its icon goes to its page rather than opening a window",
-         bool(icon_of("da-dossier-nu"))
-         and "data-window" not in icon_of("da-dossier-nu")),
+         bool(icon_of("un-bureau-dossier-nu"))
+         and "data-window" not in icon_of("un-bureau-dossier-nu")),
         ("and no dialog was rendered for it either",
-         'id="preview-da-dossier-nu"' not in desk),
+         'id="preview-un-bureau-dossier-nu"' not in desk),
         # the brochure WITH a cover — the one that used to go wrong
         ("a dossier with a cover still goes to its page",
-         bool(icon_of("da-dossier-couverture"))
-         and "data-window" not in icon_of("da-dossier-couverture")),
+         bool(icon_of("un-bureau-dossier-couverture"))
+         and "data-window" not in icon_of("un-bureau-dossier-couverture")),
         ("and no preview dialog is left behind for it",
-         'id="preview-da-dossier-couverture"' not in desk),
+         'id="preview-un-bureau-dossier-couverture"' not in desk),
         ("but the cover is what the icon looks like",
-         "processed_images" in icon_of("da-dossier-couverture")),
+         "processed_images" in icon_of("un-bureau-dossier-couverture")),
         ("a project with a PDF and her own photographs shows both",
          cv.count('<figure class="proj-open">') == 1
          and cv.count('class="proj-open proj-doc"') == 1),
@@ -1456,7 +1469,7 @@ def case_the_project_page_is_a_column(d: pathlib.Path) -> list[tuple[str, bool]]
     containers.
     """
     photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
-    base = d / "content" / "da"
+    base = d / "content" / "un-bureau"
     for name, n in (("une-seule", 1), ("quatre", 4), ("aucune", 0)):
         q = base / name
         q.mkdir()
@@ -1469,7 +1482,7 @@ def case_the_project_page_is_a_column(d: pathlib.Path) -> list[tuple[str, bool]]
         m = re.search(r'<main class="proj".*?</main>', page(d, rel), re.S)
         return m.group(0) if m else ""
 
-    one, four, none = main_of("da/une-seule/index.html"), main_of("da/quatre/index.html"), main_of("da/aucune/index.html")
+    one, four, none = main_of("un-bureau/une-seule/index.html"), main_of("un-bureau/quatre/index.html"), main_of("un-bureau/aucune/index.html")
 
     def balanced(s: str) -> bool:
         return len(re.findall(r"<div\b", s)) == len(re.findall(r"</div>", s))
@@ -1508,7 +1521,7 @@ def case_icon_is_the_work(d: pathlib.Path) -> list[tuple[str, bool]]:
     first picture in the folder is the icon unless she says otherwise.
     """
     photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
-    base = d / "content" / "da"
+    base = d / "content" / "un-bureau"
     for name, files in (
         ("par-defaut", ("01.jpg", "02.jpg")),
         ("choisie", ("icon.png", "01.jpg")),
@@ -1521,14 +1534,14 @@ def case_icon_is_the_work(d: pathlib.Path) -> list[tuple[str, bool]]:
             (q / f).write_bytes(photo)
     a_folder(d)                  # and a folder of ours, to wear a folder
     ok, log = build(d)
-    h = page(d, "da/index.html")
+    h = page(d, "un-bureau/index.html")
 
     def img_of(slug: str) -> str:
         m = re.search(r'<a class="icon[^"]*"[^>]*data-vt="' + re.escape(slug)
                       + r'"[^>]*>\s*(<img[^>]*>)', h, re.S)
         return m.group(1) if m else ""
 
-    first, chosen, bare = img_of("da-par-defaut"), img_of("da-choisie"), img_of("da-sans-image")
+    first, chosen, bare = img_of("un-bureau-par-defaut"), img_of("un-bureau-choisie"), img_of("un-bureau-sans-image")
     return [
         ("builds", ok),
         ("the first photograph becomes the icon",
@@ -1548,7 +1561,7 @@ def case_icon_is_the_work(d: pathlib.Path) -> list[tuple[str, bool]]:
         ("measured rather than assumed to be square",
          'width="160" height="160"' not in chosen),
         ("that icon is not also shown among the project's photographs",
-         "icon.png" not in page(d, "da/choisie/index.html")),
+         "icon.png" not in page(d, "un-bureau/choisie/index.html")),
         # NOTHING DRAWS AN ICON FOR THE HOME DESK. It is the root page,
         # not a thing sitting on a surface — so a file called `icon.*`
         # beside `content/_index.md` is read by nobody. The panel used
@@ -1568,8 +1581,8 @@ def case_icon_is_the_work(d: pathlib.Path) -> list[tuple[str, bool]]:
         # hers that has children today — the rule is that a folder
         # wears a folder whatever is inside it.
         ("a folder still looks like a folder",
-         "/icons/folder" in img_of("da-un-dossier"),
-         img_of("da-un-dossier")),
+         "/icons/folder" in img_of("un-bureau-un-dossier"),
+         img_of("un-bureau-un-dossier")),
     ]
 
 
@@ -1583,7 +1596,7 @@ def case_a_film_can_ask_for_its_page(d: pathlib.Path) -> list[tuple[str, bool]]:
     also what a visitor with no JavaScript has always been given.
     """
     photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
-    base = d / "content" / "da"
+    base = d / "content" / "un-bureau"
     for name, extra in (("film-page", 'opens = "page"\n'), ("film-normal", "")):
         q = base / name
         q.mkdir()
@@ -1593,24 +1606,24 @@ def case_a_film_can_ask_for_its_page(d: pathlib.Path) -> list[tuple[str, bool]]:
         (q / "poster.jpg").write_bytes(photo)
         (q / "clip.mp4").write_bytes(b"\x00\x00\x00\x18ftypmp42")
     ok, log = build(d)
-    desk = page(d, "da/index.html")
+    desk = page(d, "un-bureau/index.html")
     opened = dict()
     for m in re.finditer(r'<a class="icon[^"]*"([^>]*)>', desk):
         vt = re.search(r'data-vt="([^"]+)"', m.group(1))
         w = re.search(r'data-window="([^"]+)"', m.group(1))
         if vt:
             opened[vt.group(1)] = w.group(1) if w else "page"
-    page_html = page(d, "da/film-page/index.html")
-    normal_html = page(d, "da/film-normal/index.html")
+    page_html = page(d, "un-bureau/film-page/index.html")
+    normal_html = page(d, "un-bureau/film-normal/index.html")
     main = re.search(r'<main class="proj".*?</main>', page_html, re.S)
     return [
         ("builds", ok),
-        ('opens = "page" sends a film to its page', opened.get("da-film-page") == "page"),
+        ('opens = "page" sends a film to its page', opened.get("un-bureau-film-page") == "page"),
         ("a film without it still opens as a film",
-         opened.get("da-film-normal", "").startswith("film-")),
+         opened.get("un-bureau-film-normal", "").startswith("film-")),
         ("no film window is built for the one nobody will open",
-         'id="film-da-film-page"' not in desk),
-        ("and one still is for the other", 'id="film-da-film-normal"' in desk),
+         'id="film-un-bureau-film-page"' not in desk),
+        ("and one still is for the other", 'id="film-un-bureau-film-normal"' in desk),
         ("the page it reaches actually shows the film",
          bool(main) and "<video" in main.group(0)),
         # One photograph under the film, and it is 01.jpg: `poster.jpg`
@@ -1638,14 +1651,14 @@ def case_only_the_opener_is_urgent(d: pathlib.Path) -> list[tuple[str, bool]]:
     because everything is. That page was 544 KB on arrival, the
     heaviest on the site, on the device this work is about.
     """
-    folder = d / "content" / "da" / "une-serie"
+    folder = d / "content" / "un-bureau" / "une-serie"
     folder.mkdir()
     (folder / "_index.md").write_text(FRONT.format(
         title="une série", extra='template = "page.html"\n'), encoding="utf-8")
     for n in ("01.jpg", "02.jpg", "03.jpg", "04.jpg"):
         shutil.copyfile(ROOT / "kit/photos/01-landscape-1800x1200.jpg", folder / n)
     ok, log = build(d)
-    html = page(d, "da/une-serie/index.html")
+    html = page(d, "un-bureau/une-serie/index.html")
     # ONLY THE WORK. The dock's social marks are images too, and
     # counting them made "the rest wait" assert a number that had
     # nothing to do with her photographs.
@@ -1684,7 +1697,7 @@ def case_one_list_of_what_is_not_her_work(d: pathlib.Path) -> list[tuple[str, bo
                  and re.search(r'!=\s*"(poster|wallpaper)"', s)]
     a_film(d)                    # a film of ours, wearing its affiche
     ok, log = build(d)
-    desk = page(d, "da/index.html")
+    desk = page(d, "un-bureau/index.html")
     return [
         ("builds", ok),
         ("the list exists where the other file types already live",
@@ -2571,11 +2584,11 @@ def case_a_gif_she_made_loops(d: pathlib.Path) -> list[tuple[str, bool]]:
 
     # A PROJECT OF OURS WEARING ONE, so the desk half of this case does
     # not rest on the demo content still being there.
-    wears = a_project(d, "da", "qui-bouge")
+    wears = a_project(d, "un-bureau", "qui-bouge")
     (wears / "icon.gif").write_bytes(
         (ROOT / "kit" / "icons" / "icon-loop.gif").read_bytes())
     ok, log = build(d)
-    desk = page(d, "da/index.html")
+    desk = page(d, "un-bureau/index.html")
     m = re.search(r'<a class="icon"[^>]*qui-bouge[^>]*>.*?<img[^>]*src="([^"]+)"',
                   desk, re.S)
     src = m.group(1) if m else ""
@@ -2627,7 +2640,7 @@ def case_an_animated_icon_survives(d: pathlib.Path) -> list[tuple[str, bool]]:
     copied byte for byte. Whether it ANIMATES is the browser's business
     and no check here can see it.
     """
-    p = d / "content" / "graphic-design" / "dossier"
+    p = d / "content" / "un-autre-bureau" / "dossier"
     p.mkdir()
     (p / "index.md").write_text(FRONT.format(title="dossier.pdf", extra=""),
                                 encoding="utf-8")
@@ -2637,11 +2650,11 @@ def case_an_animated_icon_survives(d: pathlib.Path) -> list[tuple[str, bool]]:
     # resized still would be chosen and this would pass by accident
     shutil.copyfile(ROOT / "kit/photos/01-landscape-1800x1200.jpg", p / "01.jpg")
     ok, log = build(d)
-    desk = page(d, "graphic-design/index.html")
+    desk = page(d, "un-autre-bureau/index.html")
     m = re.search(r'<a class="icon"[^>]*dossier[^>]*>.*?<img[^>]*src="([^"]+)"',
                   desk, re.S)
     src = m.group(1) if m else ""
-    out = d / "public" / "graphic-design" / "dossier" / "icon.gif"
+    out = d / "public" / "un-autre-bureau" / "dossier" / "icon.gif"
     return [
         ("builds", ok),
         ("the desk points straight at the gif she dropped in",
@@ -2653,7 +2666,7 @@ def case_an_animated_icon_survives(d: pathlib.Path) -> list[tuple[str, bool]]:
         ("her icon beats the photograph beside it",
          ".jpg" not in src and ".webp" not in src),
         ("and the click still opens the document, not the gif",
-         'href="https://bdcbqa314159.github.io/myBureau/graphic-design/dossier/"'
+         'href="https://bdcbqa314159.github.io/myBureau/un-autre-bureau/dossier/"'
          in desk),
     ]
 
@@ -2985,7 +2998,7 @@ def case_a_subfolder_page_is_one_column(d: pathlib.Path) -> list[tuple[str, bool
     nowhere else's, so a subfolder's photographs carry no width of
     their own.
     """
-    folder = d / "content" / "da" / "une-serie"
+    folder = d / "content" / "un-bureau" / "une-serie"
     folder.mkdir()
     (folder / "_index.md").write_text(FRONT.format(
         title="une série", extra='template = "page.html"\n'), encoding="utf-8")
@@ -2993,8 +3006,8 @@ def case_a_subfolder_page_is_one_column(d: pathlib.Path) -> list[tuple[str, bool
         shutil.copyfile(ROOT / "kit/photos/01-landscape-1800x1200.jpg", folder / n)
     a_project(d, photographs=3)  # a project of ours, not hers
     ok, log = build(d)
-    sub = page(d, "da/une-serie/index.html")
-    project = page(d, "da/un-projet/index.html")
+    sub = page(d, "un-bureau/une-serie/index.html")
+    project = page(d, "un-bureau/un-projet/index.html")
     return [
         ("builds", ok),
         ("every photograph on a subfolder page takes the whole width",
@@ -3016,7 +3029,7 @@ def case_a_subfolder_page_is_one_column(d: pathlib.Path) -> list[tuple[str, bool
         ("the canvas is on travail sélectionné and on nothing else",
          'class="canvas"' in page(d, "travail-selectionne/index.html")
          and 'class="canvas"' not in sub
-         and 'class="canvas"' not in page(d, "da/index.html")),
+         and 'class="canvas"' not in page(d, "un-bureau/index.html")),
     ]
 
 
@@ -3251,7 +3264,7 @@ def case_what_macos_leaves_behind(d: pathlib.Path) -> list[tuple[str, bool]]:
         # that has nothing to do with it.
         ("and none of it is copied out beside her work",
          not list((d / "public" / "pellicules").rglob("._*"))
-         and not list((d / "public" / "da").rglob("._*"))
+         and not list((d / "public" / "un-bureau").rglob("._*"))
          and not list((d / "public" / "pellicules").rglob(".DS_Store"))),
     ]
 
@@ -3273,7 +3286,7 @@ def case_finder_droppings(d: pathlib.Path) -> list[tuple[str, bool]]:
     subprocess.run(["git", "init", "-q"], cwd=d, capture_output=True)
     (d / ".gitignore").write_text(".DS_Store\ncontent/brouillon/\n",
                                   encoding="utf-8")
-    for where in (".", "da"):
+    for where in (".", "un-bureau"):
         (d / "content" / where / ".DS_Store").write_bytes(b"\x00\x01Bud1")
 
     def look() -> tuple[int, str]:
@@ -3312,21 +3325,21 @@ def case_a_picture_opens_plain(d: pathlib.Path) -> list[tuple[str, bool]]:
     a thought written beside it, so it keeps its bar — and a change that
     strips BOTH would otherwise look exactly like a change that worked.
     """
-    p = d / "content" / "da" / "une-photo"
+    p = d / "content" / "un-bureau" / "une-photo"
     p.mkdir()
     (p / "index.md").write_text(FRONT.format(title="une photo.jpg", extra=""),
                                 encoding="utf-8")
     shutil.copyfile(ROOT / "kit/photos/01-landscape-1800x1200.jpg", p / "01.jpg")
-    q = d / "content" / "da" / "un-clip"
+    q = d / "content" / "un-bureau" / "un-clip"
     q.mkdir()
     (q / "index.md").write_text(FRONT.format(title="un clip.mov", extra=""),
                                 encoding="utf-8")
     (q / "clip.mp4").write_bytes(b"\x00\x00\x00\x18ftypmp42")
     ok, log = build(d)
-    h = page(d, "da/index.html")
-    pic = re.search(r'<dialog class="win win-preview"[^>]*id="preview-da-une-photo".*?</dialog>',
+    h = page(d, "un-bureau/index.html")
+    pic = re.search(r'<dialog class="win win-preview"[^>]*id="preview-un-bureau-une-photo".*?</dialog>',
                     h, re.S)
-    film = re.search(r'<dialog class="win win-film"[^>]*id="film-da-un-clip".*?</dialog>',
+    film = re.search(r'<dialog class="win win-film"[^>]*id="film-un-bureau-un-clip".*?</dialog>',
                      h, re.S)
     return [
         ("builds", ok),
@@ -3349,7 +3362,7 @@ def case_a_picture_opens_plain(d: pathlib.Path) -> list[tuple[str, bool]]:
         ("the picture is not a link, so clicking it goes nowhere",
          bool(pic) and "<a " not in pic.group(0)),
         ("its page is still reachable without a script, from the icon",
-         bool(re.search(r'<a class="icon"[^>]*href="[^"]*da/une-photo/"', h))),
+         bool(re.search(r'<a class="icon"[^>]*href="[^"]*un-bureau/une-photo/"', h))),
         ("the film is the control, and keeps its frame",
          bool(film) and "win-bar" in film.group(0)),
         ("nothing on the desk points at a window that is not there",
@@ -3366,8 +3379,8 @@ def case_film_in_a_folder(d: pathlib.Path) -> list[tuple[str, bool]]:
     BUILT and linked from nowhere at all. So the page lists what is
     inside it, and the film plays on its own page.
     """
-    a_folder(d, "da", "un-dossier", children=0)
-    q = d / "content" / "da" / "un-dossier" / "un-film"
+    a_folder(d, "un-bureau", "un-dossier", children=0)
+    q = d / "content" / "un-bureau" / "un-dossier" / "un-film"
     q.mkdir()
     (q / "index.md").write_text(FRONT.format(title="un film.mov", extra=""),
                                 encoding="utf-8")
@@ -3375,7 +3388,7 @@ def case_film_in_a_folder(d: pathlib.Path) -> list[tuple[str, bool]]:
     (q / "poster.jpg").write_bytes(
         (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes())
     # one with a photograph, so a face can be found
-    r = d / "content" / "da" / "un-dossier" / "une-photo"
+    r = d / "content" / "un-bureau" / "un-dossier" / "une-photo"
     r.mkdir()
     (r / "index.md").write_text(FRONT.format(title="une photo.jpg", extra=""),
                                 encoding="utf-8")
@@ -3416,13 +3429,13 @@ def case_film_in_a_folder(d: pathlib.Path) -> list[tuple[str, bool]]:
         '+++\n\nUn texte.\n', encoding="utf-8")
     # and one with nothing to show at all, which is where a broken
     # picture would appear if the partial assumed there was always one
-    s = d / "content" / "da" / "un-dossier" / "rien"
+    s = d / "content" / "un-bureau" / "un-dossier" / "rien"
     s.mkdir()
     (s / "_index.md").write_text(FRONT.format(
         title="rien", extra='template = "page.html"\n'), encoding="utf-8")
     ok, log = build(d)
-    folder = page(d, "da/un-dossier/index.html")
-    own = page(d, "da/un-dossier/un-film/index.html")
+    folder = page(d, "un-bureau/un-dossier/index.html")
+    own = page(d, "un-bureau/un-dossier/un-film/index.html")
     css = (d / "static" / "css" / "site.css").read_text(encoding="utf-8")
     # WITHOUT THE MEDIA QUERIES, for the bound below. A first version
     # searched the whole file for `.doc-scroll { … max-height }` and
@@ -3445,7 +3458,7 @@ def case_film_in_a_folder(d: pathlib.Path) -> list[tuple[str, bool]]:
     return [
         ("builds", ok),
         ("the folder is a page, with no window on the DA desk",
-         "win-folder" not in page(d, "da/index.html")),
+         "win-folder" not in page(d, "un-bureau/index.html")),
         # WHAT THIS ASSERTED, and why it does not any more: every
         # photograph inside a child arrived on a three-column road
         # under this page, each at a column she could choose. Her own
@@ -3514,7 +3527,7 @@ def case_the_order_is_a_property_not_a_name(d: pathlib.Path) -> list[tuple[str, 
     # has, which turned it into *nothing was refused* failing with no
     # clue why. See a_gallery.
     GAL = "une-galerie"
-    PAGE = "da/une-page"
+    PAGE = "un-bureau/une-page"
     a_gallery(d, 12, GAL)
     pool = sorted((ROOT / "kit" / "photos").glob("*.jpg"))
     story = d / "content" / PAGE
@@ -3623,7 +3636,7 @@ def case_a_preview_is_one_picture(d: pathlib.Path) -> list[tuple[str, bool]]:
     has never needed to.
     """
     photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
-    base = d / "content" / "da"
+    base = d / "content" / "un-bureau"
     for name, n in (("une", 1), ("deux", 2), ("six", 6)):
         q = base / name
         q.mkdir()
@@ -3631,7 +3644,7 @@ def case_a_preview_is_one_picture(d: pathlib.Path) -> list[tuple[str, bool]]:
         for i in range(1, n + 1):
             (q / f"{i:02d}.jpg").write_bytes(photo)
     ok, log = build(d)
-    desk = page(d, "da/index.html")
+    desk = page(d, "un-bureau/index.html")
 
     def window_of(slug: str) -> str:
         for tag in re.findall(r'<a class="icon".*?>', desk, re.S):
@@ -3640,7 +3653,7 @@ def case_a_preview_is_one_picture(d: pathlib.Path) -> list[tuple[str, bool]]:
                 return m.group(1) if m else ""
         return "NO SUCH ICON"
 
-    one = window_of("da-une")
+    one = window_of("un-bureau-une")
     return [
         ("builds", ok),
         ("one photograph opens in place", one.startswith("preview-")),
@@ -3650,11 +3663,11 @@ def case_a_preview_is_one_picture(d: pathlib.Path) -> list[tuple[str, bool]]:
         # TWO IS ALREADY TOO MANY. The boundary is where a rule is got
         # wrong, and "any number of pictures" and "exactly one" differ
         # first at two.
-        ("two photographs go to the page instead", window_of("da-deux") == ""),
-        ("and so do six", window_of("da-six") == ""),
+        ("two photographs go to the page instead", window_of("un-bureau-deux") == ""),
+        ("and so do six", window_of("un-bureau-six") == ""),
         ("no icon names a dialog that was not written", dangling(desk) == []),
         ("and the page they go to shows every one of them",
-         page(d, "da/six/index.html").count('class="proj-open"') == 6),
+         page(d, "un-bureau/six/index.html").count('class="proj-open"') == 6),
     ]
 
 
@@ -3681,7 +3694,7 @@ def case_a_photograph_can_ask_for_its_page(d: pathlib.Path) -> list[tuple[str, b
     proves the key still does what the panel promises.
     """
     photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
-    base = d / "content" / "da"
+    base = d / "content" / "un-bureau"
     for name, extra in (("muette", ""), ("bavarde", '[extra]\nopens = "page"\n'),
                         ("explicite", '[extra]\nopens = "image"\n')):
         q = base / name
@@ -3689,7 +3702,7 @@ def case_a_photograph_can_ask_for_its_page(d: pathlib.Path) -> list[tuple[str, b
         (q / "index.md").write_text(FRONT.format(title=f"{name}.jpg", extra=extra))
         (q / "01.jpg").write_bytes(photo)
     ok, log = build(d)
-    desk = page(d, "da/index.html")
+    desk = page(d, "un-bureau/index.html")
 
     def window_of(slug: str) -> str:
         for tag in re.findall(r'<a class="icon".*?>', desk, re.S):
@@ -3701,25 +3714,25 @@ def case_a_photograph_can_ask_for_its_page(d: pathlib.Path) -> list[tuple[str, b
     return [
         ("builds", ok),
         ("one photograph opens in place by default",
-         window_of("da-muette").startswith("preview-")),
+         window_of("un-bureau-muette").startswith("preview-")),
         ('and `opens = "page"` sends the same thing to its page instead',
-         window_of("da-bavarde") == ""),
+         window_of("un-bureau-bavarde") == ""),
         # THE DEFAULT, WRITTEN OUT. The panel writes "image" rather than
         # taking the line away, so it can show the switch without
         # guessing. The templates have to treat it as the default they
         # always meant — an absent key and this must agree.
         ('`opens = "image"` means the same as saying nothing',
-         window_of("da-explicite").startswith("preview-")),
+         window_of("un-bureau-explicite").startswith("preview-")),
         ("no icon names a dialog that was not written", dangling(desk) == []),
         # AND THE REASON THE KEY EXISTS AT ALL: her words are on the
         # page and nowhere else. If a preview ever carries them, or a
         # way to them, this check should be revisited rather than the
         # key — but today it is the only route.
         ("her words are on the page",
-         "Un texte." in page(d, "da/bavarde/index.html")),
+         "Un texte." in page(d, "un-bureau/bavarde/index.html")),
         ("and are nowhere inside the preview that replaces it",
          "Un texte." not in re.search(
-             r'<dialog[^>]*id="' + window_of("da-muette") + r'".*?</dialog>',
+             r'<dialog[^>]*id="' + window_of("un-bureau-muette") + r'".*?</dialog>',
              desk, re.S).group(0)),
     ]
 
@@ -3805,7 +3818,7 @@ def case_a_body_is_shown_or_not_offered(d: pathlib.Path) -> list[tuple[str, bool
     would pass on a comment.
     """
     marks = {
-        "content/da/_index.md": "MARQUEDESK",
+        "content/un-bureau/_index.md": "MARQUEDESK",
         "content/pellicules/_index.md": "MARQUEGALERIE",
         "content/travail-selectionne/_index.md": "MARQUEPAGE",
         "content/_index.md": "MARQUEACCUEIL",
@@ -3879,7 +3892,7 @@ def case_a_photograph_opens_at_full_resolution(d: pathlib.Path) -> list[tuple[st
     pool = [(w, f) for w, f in pool if w]
     widest = pool[-1]
     narrowest = pool[0]
-    base = d / "content" / "da"
+    base = d / "content" / "un-bureau"
     for name, (w, src) in (("large", widest), ("petite", narrowest)):
         q = base / name
         q.mkdir()
@@ -3891,7 +3904,7 @@ def case_a_photograph_opens_at_full_resolution(d: pathlib.Path) -> list[tuple[st
     # fact about her folder, and she empties it from the panel.
     a_gallery(d)
     ok, log = build(d)
-    desk = page(d, "da/index.html")
+    desk = page(d, "un-bureau/index.html")
     shots = re.findall(r'<dialog[^>]*class="[^"]*win-preview[^"]*".*?</dialog>',
                        desk + page(d, "une-galerie/index.html"), re.S)
 
@@ -3919,7 +3932,7 @@ def case_a_photograph_opens_at_full_resolution(d: pathlib.Path) -> list[tuple[st
     every = [row for s in shots for row in imgs(s)]
 
     def srcset_of(slug: str) -> list:
-        m = re.search(r'<dialog[^>]*id="preview-da-' + slug + r'".*?</dialog>',
+        m = re.search(r'<dialog[^>]*id="preview-un-bureau-' + slug + r'".*?</dialog>',
                       desk, re.S)
         return imgs(m.group(0))[0] if m else (0, [], "")
 
@@ -3988,7 +4001,11 @@ def case_the_guide_describes_the_site_that_exists(d: pathlib.Path) -> list[tuple
     """
     guide = (ROOT / "GUIDE.fr.md").read_text(encoding="utf-8")
     missing, named = [], []
-    for md in sorted((d / "content").glob("*/_index.md")):
+    # HER OWN FOLDERS, from the real tree. The sandbox now carries two
+    # bureaus of ours so that no case has to borrow one of hers — and
+    # this case is the one place that would then demand the GUIDE
+    # mention them. What it is about is her site against her guide.
+    for md in sorted((ROOT / "content").glob("*/_index.md")):
         title = re.search(r'^\s*title\s*=\s*"([^"]+)"',
                           md.read_text(encoding="utf-8"), re.M)
         if title is None:
@@ -4057,7 +4074,7 @@ def case_the_site_is_set_in_one_typeface(d: pathlib.Path) -> list[tuple[str, boo
     a_project(d)                 # a page of ours to read the type off
     ok, log = build(d)
     home = page(d, "index.html")
-    project = page(d, "da/un-projet/index.html")
+    project = page(d, "un-bureau/un-projet/index.html")
     return [
         ("builds with a typeface she dropped in", ok),
         ("the page declares it", "@font-face" in home and "la sienne" in home),
@@ -4208,8 +4225,8 @@ def case_a_desk_says_which_desk_it_is(d: pathlib.Path) -> list[tuple[str, bool]]
     a_gallery(d)
     ok, log = build(d)
     home = page(d, "index.html")
-    da = page(d, "da/index.html")
-    en = page(d, "en/da/index.html")
+    da = page(d, "un-bureau/index.html")
+    en = page(d, "en/un-bureau/index.html")
     gal = page(d, "une-galerie/index.html")
 
     def said(html: str) -> str:
@@ -4219,7 +4236,7 @@ def case_a_desk_says_which_desk_it_is(d: pathlib.Path) -> list[tuple[str, bool]]
     return [
         ("builds", ok),
         ("the main desktop says it is content/", said(home) == "content/"),
-        ("a bureau says which one it is", said(da) == "content/da/"),
+        ("a bureau says which one it is", said(da) == "content/un-bureau/"),
         # THE SAME DESK IN BOTH LANGUAGES. A url cannot say this
         # without knowing the prefix; `colocated_path` has no language
         # in it, so the two agree by construction.
@@ -4276,7 +4293,7 @@ def case_a_dead_click(d: pathlib.Path) -> list[tuple[str, bool]]:
     the floor under any future disagreement is "it navigates".
     """
     photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
-    base = d / "content" / "da"
+    base = d / "content" / "un-bureau"
     for name, files in (("sans-film", ("poster.jpg",)),
                         ("mur", ("wallpaper.jpg",)),
                         ("vraie", ("01.jpg",))):
@@ -4286,7 +4303,7 @@ def case_a_dead_click(d: pathlib.Path) -> list[tuple[str, bool]]:
         for f in files:
             (q / f).write_bytes(photo)
     ok, log = build(d)
-    desk = page(d, "da/index.html")
+    desk = page(d, "un-bureau/index.html")
 
     def window_of(slug: str) -> str:
         m = re.search(r'<a class="icon[^"]*"[^>]*data-vt="' + slug + r'"[^>]*>',
@@ -4306,16 +4323,16 @@ def case_a_dead_click(d: pathlib.Path) -> list[tuple[str, bool]]:
         ("nothing on the desk names a window that was never rendered",
          dangling(desk) == []),
         ("a film whose video is gone goes to its page, not nowhere",
-         window_of("da-sans-film") == ""),
+         window_of("un-bureau-sans-film") == ""),
         ("and a folder left holding a wallpaper does too",
-         window_of("da-mur") == ""),
+         window_of("un-bureau-mur") == ""),
         # WITHOUT THIS THE THREE ABOVE PASS BY SHOWING NOTHING AT ALL.
         # A rule that previews nothing anywhere satisfies every one of
         # them; the control is what makes them mean "only these two".
         ("while a real photograph still opens in place",
-         window_of("da-vraie").startswith("preview-")),
+         window_of("un-bureau-vraie").startswith("preview-")),
         ("and the dialog it names is really there",
-         f'id="{window_of("da-vraie")}"' in desk),
+         f'id="{window_of("un-bureau-vraie")}"' in desk),
         # The script half of this — that an icon naming a window which
         # is not there NAVIGATES rather than doing nothing — is in
         # desk-check.mjs, which runs the real desk.js and clicks. A
@@ -4411,14 +4428,14 @@ def case_a_face_she_drew_is_drawn_as_a_drawing(
     png = TINY_PNG
     photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
 
-    verbs.set_icon("content/graphic-design", "drawn.png", png, "folder")
+    verbs.set_icon("content/un-autre-bureau", "drawn.png", png, "folder")
     # A PROJECT AND A FILM OF OURS. These were `da/theodora-01` and
     # `da/junes-cry`: the case is about which SLOT a dropped file
     # fills, not about which of her projects still exist.
-    a_project(d, "da", "une-photo")
-    a_film(d, "da", "un-film", poster=False)
-    verbs.set_icon("content/da/une-photo", "shot.jpg", photo, "photo")
-    verbs.set_icon("content/da/un-film", "anim.gif", TINY_GIF, "gif")
+    a_project(d, "un-bureau", "une-photo")
+    a_film(d, "un-bureau", "un-film", poster=False)
+    verbs.set_icon("content/un-bureau/une-photo", "shot.jpg", photo, "photo")
+    verbs.set_icon("content/un-bureau/un-film", "anim.gif", TINY_GIF, "gif")
     ok, log = build(d)
 
     def img(rel: str, slug: str) -> str:
@@ -4426,10 +4443,10 @@ def case_a_face_she_drew_is_drawn_as_a_drawing(
                       page(d, rel))
         return m.group(1) if m else ""
 
-    hers = img("index.html", "graphic-design")
-    hers_en = img("en/index.html", "graphic-design")
-    shot = img("da/index.html", "une-photo")
-    moving = img("da/index.html", "un-film")
+    hers = img("index.html", "un-autre-bureau")
+    hers_en = img("en/index.html", "un-autre-bureau")
+    shot = img("un-bureau/index.html", "une-photo")
+    moving = img("un-bureau/index.html", "un-film")
     css = (d / "static" / "css" / "site.css").read_text(encoding="utf-8")
     rule = re.search(r"\.icon img\.is-drawn\s*\{([^}]*)\}", css)
     body = rule.group(1) if rule else ""

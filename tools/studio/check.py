@@ -171,8 +171,8 @@ def main() -> int:
           'x = 44' in theo_en.read_text(encoding="utf-8"))
 
     # the home desk has load-bearing comments in its [extra] block
-    verbs.place("content/da", 50, 50)
-    da = (tmp / "content" / "da" / "_index.md").read_text(encoding="utf-8")
+    verbs.place(OURS, 50, 50)
+    da = (tmp / OURS / "_index.md").read_text(encoding="utf-8")
     check("a bureau's own comments survive the edit",
           "template = " in da and da.count("#") >= 0 and "title = " in da)
 
@@ -187,16 +187,16 @@ def main() -> int:
     check("only the two numbers changed", "x = 7" in after and "y = 9" in after)
 
     # ---- a project with no [extra] at all ---------------------------
-    bare = tmp / "content" / "da" / "sans-extra"
+    bare = tmp / OURS / "sans-extra"
     bare.mkdir()
     (bare / "index.md").write_text('+++\ntitle = "b.jpg"\n+++\n\nTexte.\n', encoding="utf-8")
-    verbs.place("content/da/sans-extra", 10, 20)
+    verbs.place(OURS + "/sans-extra", 10, 20)
     t = (bare / "index.md").read_text(encoding="utf-8")
     check("an [extra] block is created when there was none",
           "[extra]" in t and "x = 10" in t and t.count("+++") == 2, t)
 
     # ---- it refuses to leave content/ -------------------------------
-    for bad in ("../README.md", "/etc", "content/../../etc", "content/da/../../.git"):
+    for bad in ("../README.md", "/etc", "content/../../etc", OURS + "/../../.git"):
         try:
             verbs.inside(bad)
             check("refuses " + bad, False)
@@ -338,7 +338,7 @@ def main() -> int:
           and (tmp / OUR_PROJECT / "index.md").exists())
 
     # ---- making things, and dressing them ----------------------------
-    out = verbs.new_project("content/da", "Mon Essai", "video")
+    out = verbs.new_project(OURS, "Mon Essai", "video")
     made = tmp / out["made"]
     check("a new project is a folder with a file per language",
           made.is_dir() and (made / "index.md").exists() and (made / "index.en.md").exists())
@@ -356,16 +356,16 @@ def main() -> int:
           .read_text(encoding="utf-8"))
     check("the folder name is a slug, whatever she typed",
           made.name == "mon-essai", made.name)
-    verbs.new_project("content/da", "Mon Essai", "photo")
+    verbs.new_project(OURS, "Mon Essai", "photo")
     check("asking twice does not collide",
-          (tmp / "content" / "da" / "mon-essai-2").is_dir())
+          (tmp / OURS / "mon-essai-2").is_dir())
 
     # WHICH TEMPLATE A NEW FOLDER GETS, and it depends on where it is
     # put. On the home desk a folder is a bureau — its own desk, its own
     # wallpaper, its word in the bandeau. Anywhere else it is a piece of
     # work and opens the project page. Both build perfectly with the
     # wrong one, which is why this is checked rather than trusted.
-    b = verbs.new_bureau("content/da", "Sous Bureau")
+    b = verbs.new_bureau(OURS, "Sous Bureau")
     nb = tmp / b["made"]
     check("a folder made inside a bureau opens a page, not a desk",
           'template = "page.html"' in (nb / "_index.md").read_text(encoding="utf-8"))
@@ -381,17 +381,17 @@ def main() -> int:
         check("a project cannot be made inside a project", True)
 
     pixels = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
-    verbs.set_icon("content/da", "whatever.png", pixels)
+    verbs.set_icon(OURS, "whatever.png", pixels)
     check("a BUREAU can be given a face, which it never could before",
-          (tmp / "content" / "da" / "icon.png").exists())
-    verbs.set_icon("content/da", "again.jpg", pixels)
+          (tmp / OURS / "icon.png").exists())
+    verbs.set_icon(OURS, "again.jpg", pixels)
     check("a second icon replaces the first rather than joining it",
-          not (tmp / "content" / "da" / "icon.png").exists()
-          and (tmp / "content" / "da" / "icon.jpg").exists())
+          not (tmp / OURS / "icon.png").exists()
+          and (tmp / OURS / "icon.jpg").exists())
     verbs.undo()
     check("and undo brings the first one back",
-          (tmp / "content" / "da" / "icon.png").exists()
-          and not (tmp / "content" / "da" / "icon.jpg").exists())
+          (tmp / OURS / "icon.png").exists()
+          and not (tmp / OURS / "icon.jpg").exists())
 
 
     # ---- she reads these, and she reads French ----------------------
@@ -429,7 +429,7 @@ def main() -> int:
     # ---- a film can receive a film ----------------------------------
     clip = b"\x00\x00\x00\x18ftypmp42" + b"0" * 200
     pixels = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
-    out = verbs.new_project("content/da", "Nuit", "video")
+    out = verbs.new_project(OURS, "Nuit", "video")
     film = out["made"]
     verbs.add_video(film, "whatever.mp4", clip)
     check("a film project can be given a film",
@@ -453,9 +453,9 @@ def main() -> int:
           "image" in say and ("photos" in say or "affiche" in say), say)
     say = refused(verbs.set_poster, film, "clip.mp4", clip)
     check("an affiche refuses a video", "image" in say, say)
-    say = refused(verbs.set_wallpaper, "content/da", "clip.mp4", clip)
+    say = refused(verbs.set_wallpaper, OURS, "clip.mp4", clip)
     check("a wallpaper refuses a video", "image" in say, say)
-    say = refused(verbs.set_icon, "content/da", "clip.mp4", clip)
+    say = refused(verbs.set_icon, OURS, "clip.mp4", clip)
     check("an icon refuses a video", "image" in say, say)
 
     # the refusal has to say what to DO, not list extensions
@@ -660,7 +660,7 @@ def doc_cases(tmp: pathlib.Path) -> None:
     pixels = (ROOT / "kit/photos/01-landscape-1800x1200.jpg").read_bytes()
     clip = b"\x00\x00\x00\x18ftypmp42"
 
-    made = verbs.new_project("content/da", "grocery", "page")
+    made = verbs.new_project(OURS, "grocery", "page")
     proj = made["made"]
     # REVERSED with it: there is no `un document` type any more. A page
     # takes PDFs whatever it is called, which is the whole point.
@@ -748,7 +748,7 @@ def doc_cases(tmp: pathlib.Path) -> None:
     check("and the refusal now points at the dossier instead of lying",
           "dossier" in say, say)
     check("a PDF is refused as a wallpaper",
-          refused(verbs.set_wallpaper, "content/da", "x.pdf", TINY_PDF) != "")
+          refused(verbs.set_wallpaper, OURS, "x.pdf", TINY_PDF) != "")
     check("and as an icon",
           refused(verbs.set_icon, proj, "x.pdf", TINY_PDF) != "")
     check("and as an affiche",
@@ -767,7 +767,7 @@ def doc_cases(tmp: pathlib.Path) -> None:
         verbs.add_doc(proj, "brochure.pdf", REAL_PDF)
     check("a page cannot take a video, being a page",
           "une page" in refused(verbs.add_video, proj, "film.mp4", clip))
-    film = verbs.new_project("content/da", "une bande", "video")["made"]
+    film = verbs.new_project(OURS, "une bande", "video")["made"]
     verbs.add_video(film, "clip.mp4", clip)
     check("and a film cannot take a dossier, being a film",
           "un film" in refused(verbs.add_doc, film, "x.pdf", REAL_PDF))
@@ -848,7 +848,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     # empty page used to take one and quietly become a film. What is
     # being checked here is the BYTES, so it needs a target that
     # accepts a film at all.
-    reel = verbs.new_project("content/da", "vrai film", "video")["made"]
+    reel = verbs.new_project(OURS, "vrai film", "video")["made"]
     check("a real film is still allowed",
           refused(verbs.add_video, reel, "ok.mp4", mp4) == "")
     check("bytes we do not recognise are not refused on a guess",
@@ -859,7 +859,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
           "galerie" in refused(verbs.set_wallpaper, "content/pellicules",
                                "w.jpg", pixels))
     check("and a real bureau still takes one",
-          refused(verbs.set_wallpaper, "content/da", "w.jpg", pixels) == "")
+          refused(verbs.set_wallpaper, OURS, "w.jpg", pixels) == "")
 
     # ---- travail sélectionné: a folder that holds photographs -------
     #
@@ -1004,7 +1004,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
         check("a name on two lines is refused: {!r}".format(bad),
               "une seule ligne" in refused(verbs.retitle, proj, "fr", bad))
     check("  and so is one for a new project",
-          "une seule ligne" in refused(verbs.new_project, "content/da",
+          "une seule ligne" in refused(verbs.new_project, OURS,
                                        "deux\nlignes", "photo"))
     # AND `kind` HAS NO DEFAULT ANY MORE. It was "photos", which is not
     # a kind, so every caller that left it out was told "je ne connais
@@ -1012,15 +1012,15 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     # line above, which passed "photos" and was refused for the wrong
     # reason. See specs/the-audit.md, F9.
     try:
-        verbs.new_project("content/da", "sans genre")
+        verbs.new_project(OURS, "sans genre")
         check("new_project cannot be called without a kind", False)
     except TypeError:
         check("new_project cannot be called without a kind", True)
     check("and the three it knows still work",
-          all(refused(verbs.new_project, "content/da", "essai " + k, k) == ""
+          all(refused(verbs.new_project, OURS, "essai " + k, k) == ""
               for k in ("photo", "video", "page")))
     check("  and for a new folder",
-          "une seule ligne" in refused(verbs.new_bureau, "content/da",
+          "une seule ligne" in refused(verbs.new_bureau, OURS,
                                        "deux\nlignes"))
     check("a quote in a name is still refused, with its own sentence",
           "guillemet" in refused(verbs.retitle, proj, "fr", 'a"b'))
@@ -1071,7 +1071,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     # without them cannot tell a working skip from a missing one.
     import model as spoken_model
     spoken_model.ROOT, spoken_model.CONTENT = tmp, tmp / "content"
-    mixed = tmp / "content" / "da" / "mélange"
+    mixed = tmp / OURS / "mélange"
     mixed.mkdir()
     (mixed / "index.md").write_text(
         '+++\ntitle = "mélange"\n\n[extra]\nkind = "page"\n+++\n\n\n',
@@ -1174,7 +1174,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
 
     # ---- the bin is bounded -----------------------------------------
     for i in range(verbs.REMEMBERED + 25):
-        verbs.set_wallpaper("content/da", "w{}.jpg".format(i), pixels)
+        verbs.set_wallpaper(OURS, "w{}.jpg".format(i), pixels)
     kept = [l for l in verbs.JOURNAL.read_text(encoding="utf-8").splitlines()
             if l.strip()]
     bins = [d for d in verbs.TRASH.iterdir() if d.is_dir()]
@@ -1272,7 +1272,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     print()
     pix = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
     check("a bureau still takes a wallpaper",
-          verbs.set_wallpaper("content/da", "fond.jpg", pix)["wallpaper"]
+          verbs.set_wallpaper(OURS, "fond.jpg", pix)["wallpaper"]
           == "wallpaper.jpg")
     verbs.undo()
     check("a folder that is a page is refused, and told why",
@@ -1371,7 +1371,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
           "sélection" in refused(verbs.new_bureau, "content",
                                  "deux", "selection"))
     check("neither belongs inside a bureau",
-          "accueil" in refused(verbs.new_bureau, "content/da", "x", "gallery"))
+          "accueil" in refused(verbs.new_bureau, OURS, "x", "gallery"))
     check("and a sort nobody has heard of is refused",
           refused(verbs.new_bureau, "content", "x", "rainbow") != "")
 
@@ -1508,7 +1508,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     # anyway, and recorded nothing: `undo` answered *il n'y a rien à
     # annuler*. The whole change is planned before anything moves now.
     # See specs/the-audit.md.
-    broke = tmp / "content" / "da" / "cassé"
+    broke = tmp / OURS / "cassé"
     broke.mkdir()
     for lang in ("", ".en"):
         (broke / "index{}.md".format(lang)).write_text(
@@ -1525,7 +1525,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     # from the slot checks above, so "is there an icon.jpg in the bin"
     # was answered yes by work that was perfectly correct.
     bin_before = len([x for x in verbs.TRASH.rglob("*") if x.is_file()])
-    said = refused(verbs.set_icon, "content/da/cassé", "neuve.jpg", png, "photo")
+    said = refused(verbs.set_icon, OURS + "/cassé", "neuve.jpg", png, "photo")
     check("an icon dropped on a project with a broken language file is refused",
           said != "", said)
     check("  and the face she had is exactly as it was",
@@ -1538,7 +1538,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
           == lines_before)
     # AND THE SAME FOR THE OTHER WAY IN. set_face plans through the
     # same function, so a drawn folder chosen here must behave alike.
-    said = refused(verbs.set_face, "content/da/cassé", "folder", "folder-rust")
+    said = refused(verbs.set_face, OURS + "/cassé", "folder", "folder-rust")
     check("choosing a drawn folder there is refused the same way", said != "")
     check("  and leaves the face alone too",
           (broke / "icon.jpg").is_file()
@@ -1586,7 +1586,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     pix = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
     clip = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 40
     for kind in ("photo", "video", "page"):
-        made = verbs.new_project("content/da", "essai " + kind, kind)
+        made = verbs.new_project(OURS, "essai " + kind, kind)
         d = tmp / made["made"]
         check("a new {} says so in its own file".format(kind),
               verbs.kind_of(d) == kind, verbs.kind_of(d))
@@ -1597,7 +1597,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
           folder["kind"] == "folder"
           and verbs.kind_of(tmp / folder["made"]) == "folder")
     check("and one made inside a desktop is a page, not a third desk",
-          verbs.new_bureau("content/da", "pas un bureau")["kind"] == "page")
+          verbs.new_bureau(OURS, "pas un bureau")["kind"] == "page")
 
     # AND THE PANEL IS TOLD. The model reports her type beside its own
     # structural `kind`, and the panel shows one set of controls per
@@ -1617,7 +1617,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
 
     # EACH TYPE ACCEPTS WHAT IT IS FOR, AND REFUSES THE REST — read
     # from the file, never from the name.
-    photo = verbs.new_project("content/da", "une seule", "photo")["made"]
+    photo = verbs.new_project(OURS, "une seule", "photo")["made"]
     verbs.add_image(photo, "01.jpg", pix)
     check("a photo takes one photograph",
           verbs.photographs_in(tmp / photo) == ["01.jpg"])
@@ -1628,7 +1628,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     check("  and a video too",
           "photo seule" in refused(verbs.add_video, photo, "x.mp4", clip))
 
-    page_ = verbs.new_project("content/da", "une vraie page", "page")["made"]
+    page_ = verbs.new_project(OURS, "une vraie page", "page")["made"]
     verbs.add_image(page_, "01.jpg", pix)
     verbs.add_image(page_, "02.jpg", pix)
     check("a page takes as many photographs as she likes",
@@ -1685,7 +1685,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
           refused(verbs.place, "content", 30, 40) != "")
     check("and the canvas itself can, being a folder on the main desktop",
           refused(verbs.place, "content/travail-selectionne", 30, 40) == "")
-    said = refused(verbs.set_icon, "content/da", "visage.png", pix)
+    said = refused(verbs.set_icon, OURS, "visage.png", pix)
     check("a bureau can still be given a face", said == "", said)
     if said == "":
         verbs.undo()
@@ -1694,8 +1694,8 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     # THE READER BEHIND ALL FOUR, which would make every refusal above
     # hold if it answered False to everything.
     check("being drawn as an icon is read from the parent's template",
-          verbs.drawn_as_an_icon(tmp / "content" / "da" / "theodora-01")
-          and verbs.drawn_as_an_icon(tmp / "content" / "da")
+          verbs.drawn_as_an_icon(tmp / OURS / "theodora-01")
+          and verbs.drawn_as_an_icon(tmp / OURS)
           and not verbs.drawn_as_an_icon(tmp / "content")
           and verbs.drawn_as_an_icon(tmp / "content" / "travail-selectionne"))
 
@@ -1745,7 +1745,7 @@ def dossier_cases(tmp: pathlib.Path) -> None:
     pdf = REAL_PDF
     pix = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
 
-    made = verbs.new_project("content/da", "un dossier", "page")["made"]
+    made = verbs.new_project(OURS, "un dossier", "page")["made"]
     if has_pop:
         out = verbs.add_doc(made, "brochure.pdf", pdf)
         d = tmp / made
@@ -1781,7 +1781,7 @@ def dossier_cases(tmp: pathlib.Path) -> None:
     # A PAGE, not a photo: a photo is a photo and holds one image, so
     # it refuses both a second image and a PDF. This fixture is about a
     # page that already has pictures taking a dossier too.
-    busy = verbs.new_project("content/da", "deja des photos", "page")["made"]
+    busy = verbs.new_project(OURS, "deja des photos", "page")["made"]
     verbs.add_image(busy, "01.jpg", pix)
     if has_pop:
         got = verbs.add_doc(busy, "x.pdf", pdf)
@@ -1819,7 +1819,7 @@ def web_size_cases(tmp: pathlib.Path) -> None:
         print("  ---- no sips on this machine (it is macOS-only), so the CAP")
         print("       itself is NOT checked here. The no-op is.\n")
 
-    page = verbs.new_project("content/da", "une page", "page")["made"]
+    page = verbs.new_project(OURS, "une page", "page")["made"]
     d = tmp / page
 
     # ---- true on every machine ---------------------------------------
@@ -1898,7 +1898,7 @@ def affiche_cases(tmp: pathlib.Path) -> None:
     started = len([l for l in verbs.JOURNAL.read_text(encoding="utf-8").splitlines()
                    if l.strip()]) if verbs.JOURNAL.exists() else 0
 
-    made = verbs.new_project("content/da", "sans affiche", "video")["made"]
+    made = verbs.new_project(OURS, "sans affiche", "video")["made"]
     d = tmp / made
     out = verbs.add_video(made, "clip.mp4", clip)
 
@@ -1939,7 +1939,7 @@ def affiche_cases(tmp: pathlib.Path) -> None:
 
         # a truncated film hangs Quick Look for ever (measured), and this
         # runs with the write lock held
-        broken_proj = verbs.new_project("content/da", "corrompu", "video")["made"]
+        broken_proj = verbs.new_project(OURS, "corrompu", "video")["made"]
         t0 = time.perf_counter()
         got = verbs.add_video(broken_proj, "truncated.mp4",
                               b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 40000)
@@ -2086,7 +2086,7 @@ def identity_cases(tmp: pathlib.Path) -> None:
                  if f.stem == "about") == ["about.png"])
 
     check("a portrait is refused on any desk but the home one",
-          "accueil" in refused(verbs.set_about, "content/da", "x.jpg", pixels))
+          "accueil" in refused(verbs.set_about, OURS, "x.jpg", pixels))
     check("a video is refused, and says why",
           "vidéo" in refused(verbs.set_about, "content", "x.mov", b"\x00"))
     check("a PDF is refused as a portrait",
@@ -2247,8 +2247,12 @@ def serve() -> None:
             "http://127.0.0.1:{}/site/".format(port), timeout=10).read().decode()
         check("and nothing in it still points at zola's own address",
               "127.0.0.1:{}".format(port + 1) not in framed and ":1111" not in framed)
+        # ONE OF OURS, which is on that desk because `_ours` put it
+        # there. This looked for `data-vt="da"` — her bureau — so the
+        # one assertion proving the frame carries the real page broke
+        # the day she renamed it.
         check("the framed page is a real desk, with real icons",
-              'data-vt="da"' in framed)
+              'data-vt="un-bureau"' in framed, framed[:0])
 
         # HEADERS A BROWSER OBEYS AND curl IGNORES. The panel sent
         # X-Frame-Options: DENY on everything, as a blanket precaution —
