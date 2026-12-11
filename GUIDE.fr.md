@@ -471,6 +471,12 @@ d'autre ne se range dedans.
 photos en colonnes et tu choisis seulement l'ordre. Ici tu choisis
 l'endroit : entre dans la page, et chaque photo se déplace à la main.
 
+> **Une photo que tu viens de déposer arrive en bas de la page**, sous
+> les autres, à un peu moins de la moitié de la largeur — il faut
+> descendre pour la voir. C'est fait exprès : elle ne recouvre rien, et
+> elle est assez étroite pour que tu puisses la faire glisser où tu
+> veux. À toi de lui donner sa place.
+
 - **attrape une photo** pour la poser ailleurs
 - **attrape son coin en bas à droite** pour la rendre plus grande ou
   plus petite

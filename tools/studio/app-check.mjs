@@ -1192,9 +1192,15 @@ if (loaded) {
   check("  naming the file she dropped, not the one the engine made",
     /FOLDER 3\.png/.test(toast), toast);
 
+  // THE CANVAS SAYS SOMETHING ELSE, and that is the point: a
+  // photograph the composition does not place lands below everything,
+  // three screens down on her page, and she is the one who has to move
+  // it. Where it went beats where the face slot is.
   toast = await dropOn("travail", { named: "09.jpg" });
-  check("the canvas says the same, because it is the same object",
-    /ajoutée aux photos/.test(toast) && /un dossier/.test(toast), toast);
+  check("the canvas says where the photograph went, not where the slot is",
+    /en bas de la page/.test(toast) && !/un dossier/.test(toast), toast);
+  check("  and that she is the one who places it",
+    /glisser/.test(toast), toast);
 
   // AND NOWHERE ELSE. On a project a dropped photograph is the
   // photograph, and on the first one it is the icon too, so this would
