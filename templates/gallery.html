@@ -37,7 +37,16 @@
     {% set rank = 0 %}
     {% if section.extra.place and section.extra.place[file] %}{% set rank = section.extra.place[file] %}{% endif %}
     {% if rank != turn and not (rank == 0 and turn == turns) %}{% continue %}{% endif %}
-    {% if file | split(pat=".") | last | lower in config.extra.image_types and not (file | split(pat=".") | first in config.extra.not_photographs) %}
+    {#- ONLY `icon` IS OURS HERE. `not_photographs` reserves `poster`,
+    `wallpaper` and `about` as well, and on a page that holds
+    photographs those three mean nothing: there is no film, no
+    wallpaper is drawn, and `about` belongs to the home desk's window.
+    A photograph she named `poster.jpg` was NOWHERE — not on the page,
+    not in the panel's list, not even offered to be thrown away. The
+    panel's own readers were taught the same narrower rule at the same
+    time: filetypes.SPOKEN_FOR_ON_A_CANVAS, model.photographs,
+    verbs.photographs_in. -#}
+{% if file | split(pat=".") | last | lower in config.extra.image_types and (file | split(pat=".") | first) != "icon" %}
 {# Alt text, when there is any. A photograph in a portfolio is the
          content, not decoration, so alt="" tells a screen-reader user
          nothing was there — but inventing a description for someone
@@ -115,7 +124,7 @@
     {% set asset = asset | replace(from="/" ~ lang ~ "/", to="/") %}
   {% endif %}
   {% set file = asset | split(pat="/") | last %}
-  {% if file | split(pat=".") | last | lower in config.extra.image_types and not (file | split(pat=".") | first in config.extra.not_photographs) %}
+  {% if file | split(pat=".") | last | lower in config.extra.image_types and (file | split(pat=".") | first) != "icon" %}
     {% set alt = "" %}
     {% if section.extra.alt and section.extra.alt[file] %}{% set alt = section.extra.alt[file] %}{% endif %}
     {% set shape = get_image_metadata(path=asset) %}

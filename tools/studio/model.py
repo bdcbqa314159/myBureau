@@ -33,6 +33,7 @@ IMAGE, VIDEO, DOC = filetypes.IMAGE, filetypes.VIDEO, filetypes.DOC
 # config.toml owns these too. See tools/filetypes.py — this was a
 # fourth copy of the list, and the panel never read the config at all.
 SPOKEN_FOR = filetypes.SPOKEN_FOR
+ON_A_CANVAS = filetypes.SPOKEN_FOR_ON_A_CANVAS
 
 
 def front(p: pathlib.Path) -> str:
@@ -126,6 +127,15 @@ def shot_of(fm: str) -> dict:
     return out
 
 
+def holds_photographs_here(folder: pathlib.Path) -> bool:
+    """A gallery or a canvas — read from the template, as verbs does."""
+    for f in sorted(folder.glob("_index*.md")):
+        if re.search(r'^\s*template\s*=\s*"(gallery|selection)\.html"',
+                     f.read_text(encoding="utf-8", errors="replace"), re.M):
+            return True
+    return False
+
+
 def photographs(folder: pathlib.Path, fm: str = "") -> list:
     """Her photographs, IN THE ORDER THE PAGE SHOWS THEM.
 
@@ -141,10 +151,14 @@ def photographs(folder: pathlib.Path, fm: str = "") -> list:
     page does not have. Found by audit 2.
     """
     out = []
+    # ONLY `icon` IS OURS on a page that holds photographs — see
+    # filetypes.SPOKEN_FOR_ON_A_CANVAS. A file she called `poster.jpg`
+    # was listed nowhere and could not even be thrown away.
+    ours = ON_A_CANVAS if holds_photographs_here(folder) else SPOKEN_FOR
     for f in sorted(folder.iterdir()):
         if not f.is_file() or f.suffix.lower() not in IMAGE:
             continue
-        if f.stem.lower() in SPOKEN_FOR:
+        if f.stem.lower() in ours:
             continue
         # A DOSSIER'S PAGE, drawn from the PDF — not a photograph she
         # dropped, so the panel must not offer it for reordering or a

@@ -109,6 +109,74 @@ def main() -> int:
                              " folder, and the file wins. This line does nothing.")
                 lines.append("   fix: delete the line, or delete the file")
 
+        # 3d. A COMPOSITION NOBODY CAN SEE.
+        #
+        # `[extra.shot]` is three numbers per photograph, and the panel
+        # clamps all three — but the guide tells her she can edit these
+        # files by hand, and a text editor walks straight past the
+        # clamp. Typed in TextEdit, this builds clean:
+        #
+        #     "08.jpg" = { left = 90, top = -40, width = 0 }
+        #
+        # and gives a photograph of zero width, hanging off the right
+        # edge, above the top of the page. look.py said *nothing to
+        # report* while it was invisible. Found reviewing the canvas at
+        # Bernardo's ask, 2026-12-11.
+        if 'template = "selection.html"' in fm:
+            placed = frontmatter.map_of(fm, "extra.shot")
+            for name, raw in sorted(placed.items()):
+                def num(key, fallback=0.0):
+                    got = re.search(key + r"\s*=\s*(-?[\d.]+)", raw)
+                    return float(got.group(1)) if got else fallback
+                left, top, width = num("left"), num("top"), num("width", 100.0)
+                if width <= 0:
+                    lines.append(f'"{name}" — width = {width:g}, so this'
+                                 " photograph is drawn at no width at all:"
+                                 " it is on the page and invisible")
+                    lines.append("   fix: give it a width between 5 and 100,"
+                                 " or drag it in the panel")
+                elif width > 100:
+                    lines.append(f'"{name}" — width = {width:g} is wider than'
+                                 " the page, so part of it is cut off")
+                    lines.append("   fix: 100 is the whole width of the page")
+                if left < 0 or (width > 0 and left + width > 100):
+                    lines.append(f'"{name}" — left = {left:g} with width ='
+                                 f" {width:g} puts it off the edge of the page")
+                    lines.append("   fix: left + width must not pass 100")
+                if top < 0:
+                    lines.append(f'"{name}" — top = {top:g} is above the top of'
+                                 " the page, where nothing is drawn")
+                    lines.append("   fix: 0 is the top of the composition")
+                if name not in [f.name for f in md.parent.iterdir()
+                                if f.is_file()]:
+                    lines.append(f'"{name}" — there is no such photograph in'
+                                 " this folder any more. This line does nothing")
+                    lines.append("   fix: delete the line, or press Resserrer"
+                                 " in the panel, which clears them all")
+
+        # 3e. A MOVING PICTURE IS SERVED WHOLE, so its weight is hers.
+        #
+        # The canvas and the gallery resize every photograph; a GIF is
+        # copied as it is, because resizing one hands back a still. That
+        # is the right answer and it has a price — nothing stands
+        # between her and a ten-megabyte page.
+        # ONCE PER FOLDER, not once per language. This reads what is in
+        # the folder rather than what the file says, and a page has one
+        # content file per language — so it said the same thing twice,
+        # under two names. The composition checks above are per file on
+        # purpose: those two files can disagree with each other.
+        if re.search(r'template = "(selection|gallery)\.html"', fm) \
+                and md.stem in ("index", "_index"):
+            for f in sorted(md.parent.iterdir()):
+                if f.is_file() and f.suffix.lower() == ".gif" \
+                        and f.stem.lower() != "icon" \
+                        and f.stat().st_size > 2 * 1024 * 1024:
+                    lines.append(f"{f.name} — {f.stat().st_size / 1048576:.1f} MB,"
+                                 " and a GIF is served whole so it keeps moving:"
+                                 " nothing resizes it")
+                    lines.append("   fix: fewer frames or a smaller one —"
+                                 " tools/gif.py --width makes one")
+
         # 3. a wallpaper on the gallery -> the gallery is a dark room
         if 'template = "gallery.html"' in fm and re.search(r"^\s*wallpaper\s*=", fm, re.M):
             lines.append("wallpaper = … — a gallery has no wallpaper, this line does nothing")
