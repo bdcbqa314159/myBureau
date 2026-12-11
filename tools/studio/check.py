@@ -53,18 +53,69 @@ def check(what: str, held: bool, detail: str = "") -> None:
 # as files rather than through the verbs, so a case about `move` is not
 # resting on `new_project` being right.
 OURS = "content/un-bureau"
+ELSEWHERE = "content/un-autre-bureau"
 OUR_PROJECT = OURS + "/un-projet"
+OUR_SECOND = OURS + "/un-autre-projet"
 OUR_SUB = OURS + "/un-sous-bureau"
+OUR_PAGE_FOLDER = OURS + "/un-dossier-page"
+OUR_FACE = OURS + "/une-face"
+# THE gallery — the engine allows exactly one, and this is it.
+OUR_GALLERY_IS = "content/pellicules"
+OUR_PHOTO = OURS + "/une-photo"
+OUR_FILM = OURS + "/un-film"
 
 
 def _ours(tmp: pathlib.Path) -> None:
+    """Everything the cases work on, and none of it hers.
+
+    ONE BUREAU WAS NOT ENOUGH once the project references went too: a
+    move needs somewhere to move TO, a project cannot be filed inside
+    another without a second project, and three cases assert what the
+    four TYPES look like — so there is a photo and a film as well.
+
+    THE COMMENT IN `[extra]` IS LOAD-BEARING. One case asserts that a
+    bureau's own comments survive an edit, and it used her DA, whose
+    front matter carries comments she wrote. A fixture without one
+    would pass that case while proving nothing.
+    """
     pixels = (ROOT / "kit/photos/01-landscape-1800x1200.jpg").read_bytes()
     bureau = '+++\ntitle = "{t}"\ntemplate = "section.html"\n\n' \
-             '[extra]\nkind = "folder"\nband = false\nx = 80\ny = 80\n+++\n'
-    project = '+++\ntitle = "{t}"\n\n[extra]\nkind = "page"\n+++\n\nUn texte.\n'
+             '[extra]\n# ne touche pas a cette ligne\n' \
+             'kind = "folder"\nband = false\nx = 80\ny = 80\n+++\n'
+    page_ = ('+++\ntitle = "{t}"\n\n[extra]\nkind = "page"\n'
+             # A POSITION, because one case asserts that the keys a
+             # project already had survive an alt-text write, and it
+             # read `x = 64` off the project of hers it borrowed.
+             'x = 64\ny = 40\n+++\n\nUn texte.\n')
+    # A FOLDER THAT IS A PAGE: no `template`, so page.html renders it
+    # and nothing draws a wallpaper for it. The sub-bureau beside it
+    # declares section.html and IS a desk — two different things that
+    # one fixture cannot be, which is why there are two.
+    # DECLARED, like `da/maison-cosette` declares it. `template_of`
+    # reads the key and answers "" when there is none, so a fixture
+    # that left it out would make `page.html` unverifiable here.
+    page_folder = ('+++\ntitle = "{t}"\ntemplate = "page.html"\n\n'
+                   '[extra]\nkind = "page"\n+++\n')
+    # ONE THAT DECLARES A DRAWN FOLDER, because the face cases are
+    # about choosing one slot UNCHOOSING the others — and they
+    # borrowed `graphic-design/atelier-mirabelle`, which declares one
+    # today.
+    # `kind = "page"` with a folder drawing declared, which is exactly
+    # the shape `graphic-design/atelier-mirabelle` has: a page wearing
+    # one of our folder pictures.
+    declared = ('+++\ntitle = "{t}"\n\n[extra]\nkind = "page"\n'
+                'icon = "img/icons/folder-olive.svg"\n+++\n')
+    photo = '+++\ntitle = "{t}"\n\n[extra]\nkind = "photo"\n+++\n'
+    film = '+++\ntitle = "{t}"\n\n[extra]\nkind = "video"\n+++\n'
     for path, front, stem in ((OURS, bureau, "_index"),
+                              (ELSEWHERE, bureau, "_index"),
                               (OUR_SUB, bureau, "_index"),
-                              (OUR_PROJECT, project, "index")):
+                              (OUR_PAGE_FOLDER, page_folder, "_index"),
+                              (OUR_FACE, declared, "_index"),
+                              (OUR_PROJECT, page_, "index"),
+                              (OUR_SECOND, page_, "index"),
+                              (OUR_PHOTO, photo, "index"),
+                              (OUR_FILM, film, "index")):
         d = tmp / path
         d.mkdir(parents=True, exist_ok=True)
         for lang in ("", ".en"):
@@ -72,6 +123,18 @@ def _ours(tmp: pathlib.Path) -> None:
                 front.format(t=path.split("/")[-1].replace("-", " ")),
                 encoding="utf-8")
         (d / "01.jpg").write_bytes(pixels)
+    # NO GALLERY OF OURS, and that is the engine's law rather than an
+    # omission: `_one_of_a_kind` allows ONE gallery and one canvas, so
+    # a second is refused — and a case further down asserts exactly
+    # that. The two cases that need a gallery HOLDING something put
+    # their own photographs into the one there is.
+    for i in (1, 2, 3):
+        (tmp / OUR_GALLERY_IS / "{:02d}.jpg".format(i)).write_bytes(pixels)
+    # the film is a film: its clip, and the affiche that is its face
+    (tmp / OUR_FILM / "01.jpg").unlink()
+    (tmp / OUR_FILM / "film.mp4").write_bytes(
+        (ROOT / "kit/films/clip-3s.mp4").read_bytes())
+    (tmp / OUR_FILM / "poster.jpg").write_bytes(pixels)
 
 
 def sandbox(tmp: pathlib.Path) -> pathlib.Path:
@@ -97,12 +160,12 @@ def main() -> int:
     # ---- the file she wrote survives being edited -------------------
     home = tmp / "content" / "_index.md"
     before = home.read_text(encoding="utf-8")
-    verbs.place("content/da/theodora-01", 44, 18)
+    verbs.place(OUR_PROJECT, 44, 18)
     check("an unrelated content file is not touched at all",
           home.read_text(encoding="utf-8") == before)
 
-    theo = tmp / "content" / "da" / "theodora-01" / "index.md"
-    theo_en = tmp / "content" / "da" / "theodora-01" / "index.en.md"
+    theo = tmp / OUR_PROJECT / "index.md"
+    theo_en = tmp / OUR_PROJECT / "index.en.md"
     check("the position is written", 'x = 44' in theo.read_text(encoding="utf-8"))
     check("and to the OTHER language too, which is the whole trap",
           'x = 44' in theo_en.read_text(encoding="utf-8"))
@@ -114,9 +177,9 @@ def main() -> int:
           "template = " in da and da.count("#") >= 0 and "title = " in da)
 
     # a file whose comments we can name
-    probe = tmp / "content" / "da" / "theodora-01" / "index.md"
+    probe = tmp / OUR_PROJECT / "index.md"
     probe.write_text('+++\ntitle = "t.jpg"\n\n[extra]\n# ne touche pas a cette ligne\nx = 1\ny = 2\n+++\n\nUn texte.\n', encoding="utf-8")
-    verbs.place("content/da/theodora-01", 7, 9)
+    verbs.place(OUR_PROJECT, 7, 9)
     after = probe.read_text(encoding="utf-8")
     check("a comment inside [extra] is still there, word for word",
           "# ne touche pas a cette ligne" in after, after)
@@ -146,8 +209,8 @@ def main() -> int:
     # would be testing the verbs against something the site refuses to
     # be — and these cases are about numbering, reordering and undo,
     # which only mean anything where several photographs belong.
-    proj = "content/graphic-design/grocery-list"
-    d = tmp / "content" / "graphic-design" / "grocery-list"
+    proj = OUR_PROJECT
+    d = tmp / OUR_PROJECT
     pixels = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
 
     # COUNTED, NEVER TYPED. This block used to name 03.jpg in nine
@@ -272,7 +335,7 @@ def main() -> int:
         check("undo refuses once the journal is empty", True)
     check("and content/ is still a buildable tree",
           (tmp / "content" / "_index.md").exists()
-          and (tmp / "content" / "da" / "theodora-01" / "index.md").exists())
+          and (tmp / OUR_PROJECT / "index.md").exists())
 
     # ---- making things, and dressing them ----------------------------
     out = verbs.new_project("content/da", "Mon Essai", "video")
@@ -312,7 +375,7 @@ def main() -> int:
           'template = "section.html"' in (top / "_index.md").read_text(encoding="utf-8"))
 
     try:
-        verbs.new_project("content/da/theodora-01", "Dedans", "photo")
+        verbs.new_project(OUR_PROJECT, "Dedans", "photo")
         check("a project cannot be made inside a project", False)
     except verbs.Refused:
         check("a project cannot be made inside a project", True)
@@ -411,8 +474,8 @@ def main() -> int:
     got = _json.loads(_sub.run([sys.executable, "tools/studio/model.py"], cwd=ROOT,
                                capture_output=True, text=True).stdout)
     as_child = [o for d in got["desks"] for o in d["on"]
-                if o["path"] == "content/pellicules"]
-    as_desk = [d for d in got["desks"] if d["path"] == "content/pellicules"]
+                if o["path"] == OUR_GALLERY_IS]
+    as_desk = [d for d in got["desks"] if d["path"] == OUR_GALLERY_IS]
     check("the gallery is described both as a child and as a desk",
           len(as_child) == 1 and len(as_desk) == 1)
     if as_child and as_desk:
@@ -425,7 +488,21 @@ def main() -> int:
                    ("gallery", "depth", "empty", "holds")}))
         check("whichever way she reaches it, it knows it is a gallery",
               a.get("gallery") is True and b.get("gallery") is True)
-        check("and it knows about its photographs", len(a.get("photographs", [])) > 0)
+        # WHAT IS IN IT, WHATEVER THAT IS — and read off the REAL tree,
+        # because `got` above is the model's own command line run in
+        # ROOT rather than in the sandbox.
+        #
+        # This asked the gallery for more than zero photographs, which
+        # is true of the demo and false the moment she empties it from
+        # the panel. The rule is that the model reports what the folder
+        # holds, so that is what it compares: equal, empty or not. An
+        # emptied gallery reporting twelve would still fail, which is
+        # the thing worth catching.
+        on_disk = sorted(f.name for f in (ROOT / OUR_GALLERY_IS).iterdir()
+                         if f.is_file() and f.suffix.lower() == ".jpg")
+        check("and it knows about its photographs",
+              sorted(a.get("photographs", [])) == on_disk,
+              "{} vs {}".format(a.get("photographs"), on_disk))
 
     # WHAT THE PANEL OFFERS vs WHAT THE SERVER ALLOWS. The panel lights up
     # a folder she can drop onto; if that disagrees with the verb she
@@ -474,55 +551,55 @@ def main() -> int:
     for where in ("content/pellicules", "content/travail-selectionne"):
         for fn, args in ((verbs.new_project, (where, "Essai", "photo")),
                          (verbs.new_bureau, (where, "Essai")),
-                         (verbs.move, ("content/da/theodora-01", where))):
+                         (verbs.move, (OUR_PROJECT, where))):
             say = refused(fn, *args)
             check("%s refuses to be filed into (%s)"
                   % (where.split("/")[-1], fn.__name__),
                   "que ses photos" in say, say)
 
     # ---- moving and throwing away, the two Finder trips -------------
-    verbs.move("content/da/theodora-01", "content/graphic-design")
+    verbs.move(OUR_PROJECT, ELSEWHERE)
     check("a project moves whole, into another bureau",
-          (tmp / "content/graphic-design/theodora-01/index.md").exists()
-          and not (tmp / "content/da/theodora-01").exists())
+          (tmp / ELSEWHERE / "un-projet/index.md").exists()
+          and not (tmp / OUR_PROJECT).exists())
     check("and every language went with it",
-          (tmp / "content/graphic-design/theodora-01/index.en.md").exists())
+          (tmp / ELSEWHERE / "un-projet/index.en.md").exists())
     check("as did its photographs",
-          (tmp / "content/graphic-design/theodora-01/01.jpg").exists())
+          (tmp / ELSEWHERE / "un-projet/01.jpg").exists())
     verbs.undo()
     check("undo puts it back where it was",
-          (tmp / "content/da/theodora-01/index.md").exists()
-          and not (tmp / "content/graphic-design/theodora-01").exists())
+          (tmp / OUR_PROJECT / "index.md").exists()
+          and not (tmp / ELSEWHERE / "un-projet").exists())
 
     # A SUB-BUREAU OF OURS. This moved `da/maison-cosette`, which is a
     # folder of hers that happens to have children today.
-    verbs.move(OUR_SUB, "content/graphic-design")
+    verbs.move(OUR_SUB, ELSEWHERE)
     check("a bureau moves with its children",
-          (tmp / "content/graphic-design/un-sous-bureau/_index.md").exists()
-          and (tmp / "content/graphic-design/un-sous-bureau/01.jpg").exists())
+          (tmp / ELSEWHERE / "un-sous-bureau/_index.md").exists()
+          and (tmp / ELSEWHERE / "un-sous-bureau/01.jpg").exists())
     verbs.undo()
 
-    for bad in [("content/da", "content/da/maison-cosette")]:
+    for bad in [(OURS, OUR_SUB)]:
         try:
             verbs.move(*bad)
             check("a folder cannot be put inside itself", False)
         except verbs.Refused:
             check("a folder cannot be put inside itself", True)
     try:
-        verbs.move("content/da/theodora-01", "content/da/confidence-glow-01")
+        verbs.move(OUR_PROJECT, OUR_SECOND)
         check("and not inside a project either", False)
     except verbs.Refused:
         check("and not inside a project either", True)
 
-    verbs.throw_away("content/da/theodora-01")
+    verbs.throw_away(OUR_PROJECT)
     check("throwing a project away takes the whole folder",
-          not (tmp / "content/da/theodora-01").exists())
+          not (tmp / OUR_PROJECT).exists())
     check("to the bin, not to nowhere",
           any(p.name == "index.md" for p in verbs.TRASH.rglob("*")))
     verbs.undo()
     check("and undo brings all of it back",
-          (tmp / "content/da/theodora-01/index.md").exists()
-          and (tmp / "content/da/theodora-01/01.jpg").exists())
+          (tmp / OUR_PROJECT / "index.md").exists()
+          and (tmp / OUR_PROJECT / "01.jpg").exists())
 
     try:
         verbs.throw_away("content")
@@ -751,7 +828,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     # image, so every drop below would be refused for the right reason
     # and tell us nothing about the thing being checked — which is what
     # a file's BYTES are, not what a project will take.
-    proj = "content/graphic-design/grocery-list"
+    proj = OUR_PROJECT
     # The one that broke the build: zola dies on get_image_metadata, so a
     # drag that said it worked left a site that would not compile.
     say = refused(verbs.add_image, proj, "cover.jpg", pdf)
@@ -1200,7 +1277,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     verbs.undo()
     check("a folder that is a page is refused, and told why",
           "page" in refused(verbs.set_wallpaper,
-                            "content/da/maison-cosette", "fond.jpg", pix))
+                            OUR_PAGE_FOLDER, "fond.jpg", pix))
     check("and so is the road, which is a page too",
           refused(verbs.set_wallpaper,
                   "content/travail-selectionne", "fond.jpg", pix) != "")
@@ -1212,9 +1289,9 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     # THE READER BEHIND IT, since four refusals above would all hold if
     # it answered "" to everything.
     check("the template of a folder is read, not guessed",
-          verbs.template_of(tmp / "content" / "da") == "section.html"
-          and verbs.template_of(tmp / "content" / "pellicules") == "gallery.html"
-          and verbs.template_of(tmp / "content" / "da" / "maison-cosette") == "page.html")
+          verbs.template_of(tmp / OURS) == "section.html"
+          and verbs.template_of(tmp / OUR_GALLERY_IS) == "gallery.html"
+          and verbs.template_of(tmp / OUR_PAGE_FOLDER) == "page.html")
 
     # ---- a fence is a line of its own -------------------------------
     #
@@ -1310,7 +1387,7 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     # photograph dropped on a thing that already declared a folder
     # looked chosen in the panel and was not drawn on the desk.
     print()
-    face_at = "content/graphic-design/atelier-mirabelle"
+    face_at = OUR_FACE
     fd = tmp / face_at
     check("it starts out declaring a drawn folder",
           'icon = "img/icons/folder' in (fd / "_index.md").read_text(encoding="utf-8"))
@@ -1364,8 +1441,12 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     # THE CLEARING STILL HAPPENS, inside every choice: picking one
     # unchooses the others, which is what `_face_plan` is for.
     verbs.set_icon(face_at, "visage.jpg", pix)
+    # THE DRAWING ITSELF, not the word. This read `"folder" not in` the
+    # file, which was true only because the thing it borrowed happens
+    # to be `kind = "page"` — on anything declaring `kind = "folder"`
+    # the assertion could never pass however right the code was.
     check("and choosing a photograph still clears the drawn one",
-          "folder" not in (fd / "_index.md").read_text(encoding="utf-8")
+          "img/icons/folder" not in (fd / "_index.md").read_text(encoding="utf-8")
           and (fd / "icon.jpg").is_file())
     # AND THE PANEL IS TOLD WHICH SLOT. This is the one place where her
     # note and a guess from the bytes DISAGREE: `icon.png` dropped on
@@ -1529,10 +1610,10 @@ def honesty_cases(tmp: pathlib.Path) -> None:
         for c in dk["on"]:
             seen.setdefault(c["path"], c.get("type"))
     check("the model reports what she made, beside what the tree calls it",
-          seen.get("content/da/theodora-01") == "photo"
-          and seen.get("content/da/junes-cry") == "video"
-          and seen.get("content/graphic-design/logofolio") == "page"
-          and seen.get("content/da") == "folder", str(sorted(seen.items())[:4]))
+          seen.get(OUR_PHOTO) == "photo"
+          and seen.get(OUR_FILM) == "video"
+          and seen.get(OUR_PROJECT) == "page"
+          and seen.get(OURS) == "folder", str(sorted(seen.items())[:4]))
 
     # EACH TYPE ACCEPTS WHAT IT IS FOR, AND REFUSES THE REST — read
     # from the file, never from the name.
@@ -1709,7 +1790,7 @@ def dossier_cases(tmp: pathlib.Path) -> None:
         check("  and her photograph is untouched beside it",
               verbs.photographs_in(tmp / busy) == ["01.jpg"])
     check("and a film is still refused, for its own reason",
-          refused(verbs.add_doc, "content/da/junes-cry", "x.pdf", pdf) != "")
+          refused(verbs.add_doc, OUR_FILM, "x.pdf", pdf) != "")
 
 
 def web_size_cases(tmp: pathlib.Path) -> None:
@@ -1893,7 +1974,7 @@ def affiche_cases(tmp: pathlib.Path) -> None:
               (d / "poster.jpg").read_bytes() == pixels
               and not (d / "poster.png").exists())
         check("a project that already had an affiche keeps it",
-              (tmp / "content/da/junes-cry/poster.jpg").is_file())
+              (tmp / OUR_FILM / "poster.jpg").is_file())
 
     # ---- and all of it comes back, on either machine -----------------
     while len([l for l in verbs.JOURNAL.read_text(encoding="utf-8").splitlines()
@@ -1942,13 +2023,13 @@ def gate_cases(tmp: pathlib.Path) -> None:
           "art director" in now and now.startswith("+++"))
 
     # ---- the refusals name the file ---------------------------------
-    broken = tmp / "content" / "da" / "theodora-01" / "index.en.md"
+    broken = tmp / OUR_PROJECT / "index.en.md"
     was = broken.read_text(encoding="utf-8")
     broken.write_text("Pas d'en-tete ici.\n", encoding="utf-8")
     for what, fn, args in [
-            ("set_body", verbs.set_body, ("content/da/theodora-01", "en", "Texte.")),
-            ("retitle", verbs.retitle, ("content/da/theodora-01", "en", "Nom")),
-            ("set_alt", verbs.set_alt, ("content/da/theodora-01", "01.jpg", "Une photo."))]:
+            ("set_body", verbs.set_body, (OUR_PROJECT, "en", "Texte.")),
+            ("retitle", verbs.retitle, (OUR_PROJECT, "en", "Nom")),
+            ("set_alt", verbs.set_alt, (OUR_PROJECT, "01.jpg", "Une photo."))]:
         say = refused(fn, *args)
         check("{} on a broken file names it".format(what),
               "index.en.md" in say, say)
@@ -1959,12 +2040,12 @@ def gate_cases(tmp: pathlib.Path) -> None:
     # breaking the English one found the problem before anything was
     # written and the check passed on sort order rather than on the code
     # being right. Breaking the French one is the real test.
-    fr = tmp / "content" / "da" / "theodora-01" / "index.md"
+    fr = tmp / OUR_PROJECT / "index.md"
     for which, other in ((broken, fr), (fr, broken)):
         keep_a = which.read_text(encoding="utf-8")
         keep_b = other.read_text(encoding="utf-8")
         which.write_text("Pas d'en-tete.\n", encoding="utf-8")
-        say = refused(verbs.place, "content/da/theodora-01", 40, 40)
+        say = refused(verbs.place, OUR_PROJECT, 40, 40)
         check("place refuses when {} is broken".format(which.name),
               say != "", "it went ahead")
         check("  and names that file", which.name in say, say)
@@ -1976,7 +2057,7 @@ def gate_cases(tmp: pathlib.Path) -> None:
         keep_a, keep_b = (which.read_text(encoding="utf-8"),
                           other.read_text(encoding="utf-8"))
         which.write_text("Pas d'en-tete.\n", encoding="utf-8")
-        refused(verbs.set_alt, "content/da/theodora-01", "01.jpg", "Une photo.")
+        refused(verbs.set_alt, OUR_PROJECT, "01.jpg", "Une photo.")
         check("set_alt left {} alone when {} was broken"
               .format(other.name, which.name),
               other.read_text(encoding="utf-8") == keep_b)
@@ -2077,6 +2158,12 @@ def serve() -> None:
         if not src.exists():
             continue
         (shutil.copytree if src.is_dir() else shutil.copyfile)(src, tmp / name)
+    # AND OUR OWN BUREAU HERE TOO. This block runs a real server over
+    # its own copy of the tree, and the write it posts is a `place` on
+    # a project — so it needs the same fixture the rest of the suite
+    # works in, or the server answers 400 and the whole block dies
+    # after the frame checks.
+    _ours(tmp)
     port, site_port = 1197, 1198
     # a real zola behind it, because the panel's middle pane IS the site
     subprocess.run(["zola", "build"], cwd=tmp, capture_output=True)
@@ -2190,7 +2277,7 @@ def serve() -> None:
         n0 = json.loads(get("/api/tree").read())["n"]
         post_do = urllib.request.Request(
             "http://127.0.0.1:{}/api/do?t={}".format(port, token),
-            data=json.dumps({"verb": "place", "item": "content/da/theodora-01",
+            data=json.dumps({"verb": "place", "item": OUR_PROJECT,
                              "x": 66, "y": 44}).encode(),
             headers={"Content-Type": "application/json"}, method="POST")
         said = json.loads(urllib.request.urlopen(post_do, timeout=10).read())["n"]
@@ -2216,7 +2303,7 @@ def serve() -> None:
         check("nor one addressed absolutely",
               code_for("/media//etc/passwd", token) in (403, 404))
         check("but it does serve a photograph that is inside",
-              code_for("/media/content/da/theodora-01/01.jpg", token) == 200)
+              code_for("/media/" + OUR_PROJECT + "/01.jpg", token) == 200)
 
         def post(path, payload):
             req = urllib.request.Request(
@@ -2225,10 +2312,10 @@ def serve() -> None:
                 headers={"Content-Type": "application/json"}, method="POST")
             return json.loads(urllib.request.urlopen(req, timeout=10).read())
 
-        out = post("/api/do", {"verb": "place", "item": "content/da/theodora-01",
+        out = post("/api/do", {"verb": "place", "item": OUR_PROJECT,
                                "x": 71, "y": 23})
-        moved = (tmp / "content/da/theodora-01/index.md").read_text(encoding="utf-8")
-        moved_en = (tmp / "content/da/theodora-01/index.en.md").read_text(encoding="utf-8")
+        moved = (tmp / OUR_PROJECT / "index.md").read_text(encoding="utf-8")
+        moved_en = (tmp / OUR_PROJECT / "index.en.md").read_text(encoding="utf-8")
         check("a drag writes the position through the server",
               "x = 71" in moved and out["did"]["x"] == 71)
         check("and both languages again, over HTTP", "x = 71" in moved_en)
@@ -2237,7 +2324,7 @@ def serve() -> None:
 
         post("/api/do", {"verb": "undo"})
         check("undo over HTTP puts it back",
-              "x = 71" not in (tmp / "content/da/theodora-01/index.md").read_text(encoding="utf-8"))
+              "x = 71" not in (tmp / OUR_PROJECT / "index.md").read_text(encoding="utf-8"))
 
         # THE ONE THAT ATE HER TEXT. `body` was defaulted to "", so a
         # request naming the field anything else replaced the paragraph
@@ -2266,7 +2353,7 @@ def serve() -> None:
         # one image, so three of the four would be refused for the
         # right reason and this check is about the write LOCK, not
         # about what a project will take.
-        P = "content/graphic-design/grocery-list"
+        P = OUR_PROJECT
         had = {f.name for f in (tmp / P).iterdir()}
         shot = (ROOT / "kit/photos/01-landscape-1800x1200.jpg").read_bytes()
         got = {}
@@ -2333,7 +2420,7 @@ def serve() -> None:
         # with no FAIL in it then reads like a clean one.
         turned_down = ""
         try:
-            post("/api/do", {"verb": "place", "item": "content/da/theodora-01",
+            post("/api/do", {"verb": "place", "item": OUR_PROJECT,
                              "x": 61, "y": 41})
         except urllib.error.HTTPError as e:
             turned_down = "{} {}".format(e.code, e.read().decode("utf-8")[:60])
@@ -2343,7 +2430,7 @@ def serve() -> None:
         code.write_bytes(kept + b"\n# pulled while she was working\n")
         refused, said = 0, ""
         try:
-            post("/api/do", {"verb": "place", "item": "content/da/theodora-01",
+            post("/api/do", {"verb": "place", "item": OUR_PROJECT,
                              "x": 62, "y": 42})
         except urllib.error.HTTPError as e:
             refused, said = e.code, e.read().decode("utf-8")
@@ -2358,7 +2445,7 @@ def serve() -> None:
         # AND THE WRITE REALLY DID NOT HAPPEN. A refusal she can see
         # while the file changed anyway would be the worst of both.
         where = frontmatter.header(
-            (tmp / "content/da/theodora-01/index.md").read_text(encoding="utf-8"))
+            (tmp / OUR_PROJECT / "index.md").read_text(encoding="utf-8"))
         check("  and the refusal is not merely cosmetic", "x = 62" not in where,
               where.strip()[:60])
 
