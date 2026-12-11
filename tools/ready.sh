@@ -69,21 +69,47 @@ else
   # If Pages is already switched on, its own URL beats anything derived
   # from the name — it accounts for a custom domain already attached and
   # for anything about Pages we have guessed wrong.
+  pages_off=""
   if command -v gh >/dev/null 2>&1; then
     live_url=$(gh api "repos/$slug/pages" --jq .html_url 2>/dev/null || true)
-    if [ -n "$live_url" ]; then
-      expected="${live_url%/}"
-      kind="GitHub Pages says so"
-    fi
+    # A URL, OR NOTHING. When Pages is not switched on the API answers
+    # 404 and `gh --jq` hands back the error body — so this took
+    # `{"message":"Not Found",...}` for the site's address and printed
+    # it as the url this repository serves. Seen on the client's fork,
+    # which is the one case where it matters: a fork has Pages off.
+    case "$live_url" in
+      http*) expected="${live_url%/}"; kind="GitHub Pages says so" ;;
+      *)     live_url=""; pages_off="yes" ;;
+    esac
+  fi
+
+  # AND THAT IS THE FIRST THING TO DO, not a footnote. Without Pages
+  # switched on the deploy runs, goes green and publishes nowhere.
+  if [ -n "$pages_off" ]; then
+    need "GitHub Pages is not switched on for this repository"
+    note "fix: Settings -> Pages -> Source: GitHub Actions"
+    note "     then push once, or re-run the workflow"
   fi
 
   if [ "${BASE%/}" = "${expected%/}" ]; then
     good "base_url matches this repository  ($kind)"
   else
-    need "base_url does not match this repository  ($kind)"
+    # NOT A TODO ANY MORE, and this is the one line in this file that
+    # changed its mind. The deploy computes the url from the repository
+    # it is running in — the same three rules as above — and builds with
+    # `zola build --base-url`, so the PUBLISHED site is right even when
+    # this line is wrong. It has to be, because a fork cannot edit it
+    # without conflicting with every sync from upstream, and the forks
+    # are how the client reports what she sees.
+    #
+    # It still matters for a `zola build` run by hand, which is what
+    # tools/content-check.py does, so it is still worth saying.
+    printf '  note  base_url names another repository  (%s)\n' "$kind"
     note "config.toml says  $BASE"
     note "this repo serves  $expected"
-    note "fix: set base_url in config.toml to the second one"
+    note "the DEPLOY does not read it — it computes that second url"
+    note "itself — so the published site is right either way. Worth"
+    note "fixing for a hand-run \`zola build\`, not before going live."
   fi
 fi
 

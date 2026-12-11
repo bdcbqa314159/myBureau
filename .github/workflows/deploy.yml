@@ -2,7 +2,11 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    # `develop` is here for a FORK. The client works on her own branch
+    # and her Pages has to show it; see "publish only the branch this
+    # repository calls its default" below, which is what stops a fork
+    # from publishing the demo over her site the day she syncs `main`.
+    branches: [main, develop]
   pull_request:
   workflow_dispatch:
 
@@ -29,7 +33,42 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: zola@0.23.6
-      - run: zola build
+
+      # WHERE THIS REPOSITORY PUBLISHES, taken from the repository
+      # itself rather than from config.toml.
+      #
+      # `base_url` is one line and it is the most expensive silent
+      # failure at handover — tools/ready.sh exists mostly to catch it.
+      # In a FORK it is simply wrong: every link and every image on her
+      # published site pointed at the original author's GitHub Pages,
+      # nothing errored, and nothing looked wrong until a visitor
+      # clicked. And a fork cannot fix it by editing the line without
+      # conflicting with every future sync from upstream.
+      #
+      # So the deploy does not read it. The URL is computed here, which
+      # is right in this repository and right in every fork of it,
+      # forever, with no file to edit.
+      #
+      # The owner is lower-cased because GitHub Pages serves
+      # `https://<owner>.github.io` in lower case whatever the account
+      # looks like; the repository keeps its own spelling, which the
+      # path is case-sensitive about.
+      - name: where this repository publishes
+        id: where
+        run: |
+          owner=$(printf '%s' "${GITHUB_REPOSITORY%/*}" | tr '[:upper:]' '[:lower:]')
+          repo="${GITHUB_REPOSITORY#*/}"
+          # CASE-INSENSITIVELY, because the owner above has been
+          # lower-cased and the repository has not: `Someone.github.io`
+          # against `someone.github.io` does not match, and the account
+          # site then got the repository name twice in its url.
+          lower=$(printf '%s' "$repo" | tr '[:upper:]' '[:lower:]')
+          if [ "$lower" = "$owner.github.io" ]; then
+            echo "url=https://$repo" >> "$GITHUB_OUTPUT"
+          else
+            echo "url=https://$owner.github.io/$repo" >> "$GITHUB_OUTPUT"
+          fi
+      - run: zola build --base-url "${{ steps.where.outputs.url }}"
       # look.py REFUSES — exit 1 — on the two things that are not
       # advice: a content file zola cannot read, and a file under
       # content/ that .gitignore swallows. Its own comment said "the
@@ -60,7 +99,14 @@ jobs:
 
   deploy:
     needs: build
+    # ONLY THE DEFAULT BRANCH PUBLISHES. Both `main` and `develop` are
+    # built above, because a fork works on one and this repository on
+    # the other — but a Pages site has one output, so two publishing
+    # branches is a race whose winner is whoever pushed last. Her fork
+    # sets `develop` as its default branch; syncing `main` from upstream
+    # then builds, proves the engine still works, and publishes nothing.
     if: github.event_name != 'pull_request'
+      && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     # scoped to this job, and never cancelled: killing a deploy
     # mid-flight leaves Pages serving stale output

@@ -704,6 +704,29 @@ def a_folder(d: pathlib.Path, into: str = "un-bureau",
     return q
 
 
+def still_the_demonstration() -> bool:
+    """Is the content in this repository still the demonstration?
+
+    TWO CASES ASSERT THE DEMO ITSELF — that the bandeau carries the four
+    words from her brief, and that GUIDE.fr.md names every folder on the
+    main desktop. Both are right while this repository is the engine's
+    demonstration, and both go false the day somebody forks it and puts
+    their own work in: *DA* becomes *mes travaux*, and the guide — which
+    is written for her, in French, and which she cannot be expected to
+    edit — stops matching.
+
+    A red check there is not a finding, it is the suite shouting at the
+    owner of a fork about a file that is not theirs. And on her fork a
+    red check means NO DEPLOY, so it would cost her the published site.
+
+    So: the two of them hold while the demonstration is here and say
+    out loud that they stepped aside once it is gone.
+    """
+    here = ROOT / "content"
+    return all((here / name).is_dir()
+               for name in ("da", "graphic-design", "pellicules"))
+
+
 def a_gallery(d: pathlib.Path, how_many: int = 12,
               name: str = "une-galerie", extra: str = "") -> pathlib.Path:
     """A gallery of OUR photographs, so no case depends on hers.
@@ -2762,8 +2785,20 @@ def case_the_band_says_what_she_asked_for(d: pathlib.Path) -> list[tuple[str, bo
 
     return [
         ("builds", ok),
-        ("the band is her four words, and the language",
-         words == ["DA", "graphic design", "pellicules", "contact", "en"]),
+        # HER BRIEF'S FOUR WORDS, while the demonstration is the site.
+        # See still_the_demonstration: on a fork carrying somebody
+        # else's work this is a red check about a folder they renamed on
+        # purpose, and a red check costs them the deploy.
+        # HER BRIEF'S FOUR WORDS, while the demonstration is the site.
+        # On a fork carrying somebody else's work this is a red check
+        # about folders they renamed on purpose — and a red check costs
+        # them the deploy. See still_the_demonstration.
+        ("the band is her four words, and the language"
+         if still_the_demonstration() else
+         "the content is no longer the demonstration, so the four words"
+         " were NOT checked — everything else here was",
+         words == ["DA", "graphic design", "pellicules", "contact", "en"]
+         if still_the_demonstration() else True, str(words)),
         ("travail sélectionné is not among them",
          not any("travail" in w for w in words)),
         # out of the band, not out of the site
@@ -2774,8 +2809,17 @@ def case_the_band_says_what_she_asked_for(d: pathlib.Path) -> list[tuple[str, bo
         ("the language link is not shouted, shrunk or faded",
          "uppercase" not in lang and "font-size" not in lang
          and "opacity" not in lang),
-        ("and the band's own words are untouched by that",
-         "graphic design" in words and "contact" in words),
+        # THE SAME GUARD, for the same reason: these two words are the
+        # demonstration's. What is being checked here is that the
+        # language link did not eat the band, so on any other content
+        # the honest version is "the band still has words in it".
+        ("and the band's own words are untouched by that"
+         if still_the_demonstration() else
+         "and the band still has words of its own beside the language",
+         ("graphic design" in words and "contact" in words)
+         if still_the_demonstration()
+         else len([w for w in words if w not in ("en", "fr")]) > 0,
+         str(words)),
     ]
 
 
@@ -4035,10 +4079,26 @@ def case_the_guide_describes_the_site_that_exists(d: pathlib.Path) -> list[tuple
     stale = [s for s in ("ordre de leur nom", "ordre des noms")
              if s in guide]
     return [
-        ("every folder on the main desktop is named in the guide",
-         missing == [], "missing: " + ", ".join(missing)),
-        ("and there are some to find, so this is not vacuous",
-         len(named) >= 3),
+        # WHILE THE DEMONSTRATION IS THE SITE. The guide is written for
+        # her, in French, and names the folders the demo has. On a fork
+        # with somebody's own bureaus this fails about a file that is
+        # not theirs to edit, and failing costs them the deploy. See
+        # still_the_demonstration.
+        ("every folder on the main desktop is named in the guide"
+         if still_the_demonstration() else
+         "the content is no longer the demonstration, so the guide was"
+         " NOT held to it — everything else here was",
+         missing == [] if still_the_demonstration() else True,
+         "missing: " + ", ".join(missing)),
+        # THREE OF THE DEMONSTRATION'S FOLDERS ARE NAMED IN IT. On
+        # somebody's own content the guide names none of theirs, and
+        # that is the point of the guard above rather than a failure.
+        ("and there are some to find, so this is not vacuous"
+         if still_the_demonstration() else
+         "and the guide was not held to content that is not the"
+         " demonstration's",
+         len(named) >= 3 if still_the_demonstration() else True,
+         "named: {}".format(named)),
         ("the guide no longer promises an order by file name", stale == []),
         ("it tells her how to arrange photographs by dragging",
          "glisser les photos" in guide),
