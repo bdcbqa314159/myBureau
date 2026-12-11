@@ -87,6 +87,12 @@ button:disabled { color: #9a9aa2; cursor: default; }
 }
 .row.lift { opacity: .45; }
 .row.target { background: #e8eefc; box-shadow: inset 0 0 0 1px #5b86e5; }
+/* Resserrer: a full-width button like the bin, because it acts on the
+   whole composition rather than on one picture — but in the panel's
+   ordinary ink, since it moves her work and does not throw anything
+   away. See verbs.tidy_shots. */
+.tidy-up { margin-top: .4rem; width: 100%; }
+
 .bin-all { margin-top: .9rem; width: 100%; color: #8a2a22; border-color: #e3c4c0; }
 .bin-all:hover { background: #fdf0ee; }
 .row.deep { padding-left: 1.6rem; }

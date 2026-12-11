@@ -477,6 +477,14 @@ l'endroit : entre dans la page, et chaque photo se déplace à la main.
 > elle est assez étroite pour que tu puisses la faire glisser où tu
 > veux. À toi de lui donner sa place.
 
+> **Du vide en haut de la page ?** Si tu jettes les photos du haut de ta
+> composition, leur place reste vide : les autres ne remontent pas
+> toutes seules, parce qu'elles bougeraient les unes dans les autres.
+> Le panneau te dit combien il y a de vide et te propose
+> **« Resserrer vers le haut »** : toute ta composition remonte d'un
+> bloc, sans que rien change de place les unes par rapport aux autres.
+> **Annuler** la remet où elle était.
+
 - **attrape une photo** pour la poser ailleurs
 - **attrape son coin en bas à droite** pour la rendre plus grande ou
   plus petite

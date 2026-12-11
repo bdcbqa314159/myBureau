@@ -958,6 +958,61 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     for bad in ("x", None, float("nan"), float("inf")):
         check("  {!r} is refused rather than written into TOML".format(bad),
               refused(verbs.place_shot, SEL, "05.jpg", bad, 1, 10) != "")
+    # ---- THE EMPTY SPACE ABOVE HER FIRST PHOTOGRAPH -----------------
+    #
+    # The canvas is flush at the BOTTOM — the page is exactly as tall as
+    # its lowest picture — and was loose at the top. Bernardo kept the
+    # last of eight photographs and had 246 of empty page above it,
+    # close to four thousand pixels of white at a normal window.
+    print()
+    toile = tmp / SEL
+    for lang in ("", ".en"):
+        (toile / "_index{}.md".format(lang)).write_text(
+            '+++\ntitle = "une toile"\ntemplate = "selection.html"\n\n'
+            '[extra]\nkind = "folder"\n\n[extra.shot]\n'
+            # two that are there, forty apart, and one that is NOT
+            '"01.jpg" = { left = 10, top = 200, width = 40 }\n'
+            '"02.jpg" = { left = 50, top = 240, width = 30 }\n'
+            '"99.jpg" = { left = 0, top = 0, width = 90 }\n+++\n',
+            encoding="utf-8")
+    the_model2.ROOT, the_model2.CONTENT = tmp, tmp / "content"
+    fm = (toile / "_index.md").read_text(encoding="utf-8")
+    # THE STALE ENTRY IS THE TRAP. Read from the table alone the gap is
+    # 0, because the thrown-away `99.jpg` still says top 0 — and that is
+    # exactly what the first version of `gap_of` answered while his page
+    # had 246 of nothing on it.
+    check("the gap counts only photographs that are still there",
+          the_model2.gap_of(toile, fm) == 200, str(the_model2.gap_of(toile, fm)))
+
+    out = verbs.tidy_shots(SEL)
+    after = (toile / "_index.md").read_text(encoding="utf-8")
+    table = the_model2.shot_of(after)
+    check("resserrer closes the gap",
+          the_model2.gap_of(toile, after) == 0, str(table))
+    check("  and says how far it moved her work", out["lifted"] == 200, str(out))
+    # UNIFORM: the distance she arranged between them survives.
+    check("  the composition is moved, not rearranged",
+          table["01.jpg"]["top"] == 0 and table["02.jpg"]["top"] == 40, str(table))
+    check("  and nothing moved sideways or changed size",
+          table["01.jpg"]["left"] == 10 and table["01.jpg"]["width"] == 40, str(table))
+    check("  the entries of photographs she threw away are forgotten",
+          "99.jpg" not in table and out["forgotten"] == 1, str(out))
+    check("  in both languages, so one composition and not two",
+          the_model2.shot_of((toile / "_index.en.md").read_text(encoding="utf-8"))
+          == table)
+    verbs.undo()
+    check("  and Annuler puts the composition back where it was",
+          the_model2.gap_of(toile, (toile / "_index.md").read_text(encoding="utf-8")) == 200
+          and "99.jpg" in the_model2.shot_of(
+              (toile / "_index.md").read_text(encoding="utf-8")))
+    # NOTHING TO DO IS SAID, NOT DONE SILENTLY.
+    verbs.tidy_shots(SEL)
+    check("asked twice, it says there is nothing to resserrer",
+          "rien à resserrer" in refused(verbs.tidy_shots, SEL))
+    verbs.undo()
+    check("a gallery has no positions, so it cannot be resserré either",
+          refused(verbs.tidy_shots, OUR_GALLERY_IS) != "")
+
     # ---- THE WIDTH A DRAG CAN ACTUALLY START FROM -------------------
     #
     # `left` is clamped so `left + width` never passes 100, which is

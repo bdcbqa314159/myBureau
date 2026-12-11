@@ -2114,6 +2114,85 @@ def set_wallpaper(item: str, name: str, data: bytes) -> dict:
     return {"wallpaper": dest.name}
 
 
+def tidy_shots(item: str) -> dict:
+    """Pull her composition up to the top of the page, and forget the
+    photographs that are no longer there.
+
+    WHY THIS EXISTS. The canvas is flush at the BOTTOM — the page is
+    exactly as tall as its lowest picture — and loose at the top. Delete
+    the photographs from the upper half of a composition and their space
+    stays behind: Bernardo kept the last of eight and had **246 of empty
+    page** above it, close to four thousand pixels of white at a normal
+    window, before anything at all.
+
+    WHY IT IS A BUTTON AND NOT AUTOMATIC. Closing the gap on every
+    render would mean the top of the page always follows the topmost
+    photograph — and then dragging that photograph down does nothing
+    visible until it collides with the next one. A dead gesture is
+    worse than a gap she can see, and this repository has fixed enough
+    of them. Closing it when a photograph is REMOVED is worse still:
+    her composition has two pictures sharing a vertical band, so
+    shifting everything below a deletion up by its height can push one
+    picture into another.
+
+    So: she presses it, one shift, undoable.
+
+    AND IT CLEARS WHAT IS GONE. `[extra.shot]` keeps the entry of every
+    photograph ever placed, and those entries are why the gap could not
+    even be MEASURED from the table — the deleted `01.jpg` still said
+    top 0. They are also why a new photograph sometimes lands on a
+    deleted one's coordinates and sometimes does not, which is what
+    made the bug behind #198 inexplicable from the outside.
+
+    THE SHIFT IS UNIFORM, so every distance she arranged survives it:
+    this moves the composition, it does not rearrange it.
+    """
+    d = a_project(item)
+    if not is_canvas(d):
+        raise Refused("seule une page qui place ses photos a des positions.")
+    here = photographs_in(d)
+    plan, moved, forgotten = [], 0, 0
+    for f in language_files(d):
+        before = f.read_text(encoding="utf-8")
+        table = frontmatter.map_of(frontmatter.header(before), "extra.shot")
+        tops = []
+        for name, raw in table.items():
+            if name in here:
+                got = re.search(r"top\s*=\s*(-?[\d.]+)", raw)
+                tops.append(float(got.group(1)) if got else 0.0)
+        lift = min(tops) if tops else 0.0
+        after = before
+        for name, raw in table.items():
+            if name not in here:
+                after = set_map_key(after, name, "", "extra.shot", rel(f))
+                forgotten += 1
+                continue
+            if lift == 0:
+                continue
+            def one(key, fallback=0.0):
+                got = re.search(key + r"\s*=\s*(-?[\d.]+)", raw)
+                return float(got.group(1)) if got else fallback
+            line = "{{ left = {}, top = {}, width = {} }}".format(
+                _plain(one("left")), _plain(one("top") - lift),
+                _plain(one("width", 100.0)))
+            after = set_map_key(after, name, line, "extra.shot", rel(f))
+            moved += 1
+        plan.append((f, before, after))
+    texts = []
+    for f, before, after in plan:
+        if after != before:
+            texts.append({"path": rel(f), "before": before})
+    if not texts:
+        raise Refused("il n'y a rien à resserrer : ta composition commence"
+                      " déjà en haut de la page.")
+    for f, before, after in plan:
+        if after != before:
+            atomic(f, after)
+    record("tidy_shots", texts, [])
+    return {"lifted": lift, "moved": moved // max(1, len(plan)),
+            "forgotten": forgotten // max(1, len(plan))}
+
+
 def place_shot(item: str, name: str, left, top, width) -> dict:
     """Where one picture sits on the canvas, and how wide it is.
 

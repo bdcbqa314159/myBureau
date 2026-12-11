@@ -84,6 +84,24 @@ def place_of(fm: str) -> dict:
     return out
 
 
+def gap_of(folder: pathlib.Path, fm: str) -> float:
+    """The empty space above her topmost photograph, in percent of the
+    page width — 0 when nothing placed is still there.
+
+    ONLY PHOTOGRAPHS THAT EXIST. `[extra.shot]` keeps the entries of
+    files that have been thrown away, and the first version of this
+    read the table alone: on Bernardo's own canvas it answered 0 while
+    the page had 246 of nothing on it, because the entry for the
+    deleted `01.jpg` still said top 0. The hole and the stale entries
+    have the same cause, and this is the half that is visible.
+    """
+    here = {f.name for f in folder.iterdir()
+            if f.is_file() and f.suffix.lower() in IMAGE
+            and f.stem.lower() not in SPOKEN_FOR}
+    tops = [v.get("top", 0) for name, v in shot_of(fm).items() if name in here]
+    return round(min(tops), 2) if tops else 0.0
+
+
 def shot_of(fm: str) -> dict:
     """`[extra.shot]` as a map — file name to its left, top and width.
 
@@ -249,6 +267,22 @@ def thing(folder: pathlib.Path, stem: str, kind: str) -> dict:
         # the affiche — the panel shows it as the proof a film landed
         "poster": special(folder, "poster"),
         "photographs": photographs(folder, first),
+        # HOW MUCH NOTHING IS ABOVE HER FIRST PHOTOGRAPH, on a canvas.
+        #
+        # The page is flush at the BOTTOM — exactly as tall as its
+        # lowest picture — and was loose at the top: delete the
+        # photographs from the upper half of a composition and their
+        # space stays behind. Bernardo kept the last of eight and had
+        # 246 of empty page, which at a 1600px window is close to four
+        # thousand pixels of white before anything at all.
+        #
+        # REPORTED, NOT CLOSED ON THE FLY. The panel shows the number
+        # and offers to close it. Closing it automatically would mean
+        # the top of the page always follows the topmost photograph —
+        # and then dragging that photograph down does nothing visible
+        # until it collides with the next one, which is a dead gesture
+        # and worse than a gap she can see.
+        "gap": gap_of(folder, first),
         # what each photograph shows, for a screen reader — the map
         # page.html reads, so the panel can show what is already written
         "alt": alt_of(first),
@@ -270,6 +304,22 @@ def desk(folder: pathlib.Path) -> dict:
     # gesture only here. See specs/the-canvas.md.
     d["canvas"] = d["template"] == "selection.html"
     d["holds_photographs"] = d["gallery"] or d["canvas"]
+    # HOW MUCH NOTHING IS ABOVE HER FIRST PHOTOGRAPH.
+    #
+    # The canvas is flush at the bottom — the page is exactly as tall as
+    # its lowest picture — and was loose at the top: delete the
+    # photographs from the upper half of a composition and their space
+    # stays behind. Bernardo kept the last of eight and had **246 of
+    # empty page**, which at a 1600px window is nearly four thousand
+    # pixels of white before anything.
+    #
+    # Reported rather than fixed on the fly: the panel shows the number
+    # and offers to close it. Closing it automatically would mean the
+    # page's top always follows the topmost photograph, and then
+    # dragging that photograph down does nothing at all until it
+    # collides with the next one — a dead gesture, which is worse than
+    # a gap she can see.
+
     d["on"] = []
     for child in sorted(folder.iterdir()):
         if not child.is_dir():

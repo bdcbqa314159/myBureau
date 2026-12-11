@@ -113,6 +113,24 @@ const rawNode = (id = "") => ({
     }
     return out;
   },
+  // `#id`, AND NOTHING ELSE SO FAR. `querySelector` returned null for
+  // everything above, so every control the panel reaches by id —
+  // `#binall`, `#tidy`, `#who` — was never WIRED in a check: present in
+  // the markup, asserted to do nothing. The same hole
+  // `querySelectorAll` had before audit 3 widened it.
+  //
+  // Found writing the check for `Resserrer`: the button was in the
+  // markup, the assertion about PRESSING it could not pass, and the
+  // product was not at fault. Declared after the stub above because the
+  // later key in an object literal is the one that wins.
+  querySelector(sel) {
+    const byHash = /^#([\w-]+)$/.exec(sel);
+    if (!byHash || typeof this.innerHTML !== "string") return null;
+    if (!new RegExp('id="' + byHash[1] + '"').test(this.innerHTML)) return null;
+    const key = "id:" + byHash[1];
+    if (!drawn.has(key)) drawn.set(key, node(key));
+    return drawn.get(key);
+  },
   closest() { return null; },
   addEventListener(kind, fn) {
     const key = id + ":" + kind;
@@ -426,6 +444,10 @@ const sandbox = {
             bodies: { fr: "", en: "" }, x: "50", y: "44",
             opens: null, icon: null, wallpaper: null, about: null,
             photographs: ["01.jpg", "02.jpg"], video: null, doc: null,
+            // THE EMPTY SPACE ABOVE HER FIRST PHOTOGRAPH, which the
+            // model reports and the panel offers to close. 246 is the
+            // number off Bernardo's own canvas.
+            gap: 246,
             languages: ["en", "fr"], on: [], face: "",
           }, {
             // THE FOLDER-PAGE AS A DESK OF ITS OWN, which is what the
@@ -1156,7 +1178,59 @@ if (loaded) {
   check("and when the drag leaves, nothing stays lit",
     Object.values(after).every((v) => v === false), JSON.stringify(after));
 
-  // ---- the slot she meant, named after the fact --------------------
+  // ---- the empty space above her first photograph ------------------
+  // The canvas is flush at the bottom and was loose at the top: he kept
+  // the last of eight photographs and had 246 of white page above it.
+  // The panel says so and offers to close it — not automatically, see
+  // verbs.tidy_shots.
+  check("the fixture has the canvas to choose", choose("travail"));
+  check("a canvas with empty space above her work says how much",
+    /246/.test(look.innerHTML) && /vide au-dessus/.test(look.innerHTML),
+    look.innerHTML.slice(0, 200));
+  check("  and offers to close it", /id="tidy"/.test(look.innerHTML));
+  {
+    let sent = null;
+    const keep3 = sandbox.fetch;
+    sandbox.fetch = async (url, opts) => {
+      if (String(url).includes("/api/do")) sent = JSON.parse(opts.body);
+      return { ok: true, json: async () => ({ did: { lifted: 246, forgotten: 7 }, n: 3 }) };
+    };
+    const btn = look.querySelector("#tidy");
+    check("  the button is reachable the way the panel reaches it",
+      Boolean(btn));
+    // THE LISTENERS LIVE IN THE MAP, keyed `<id>:<kind>` — the same
+    // place the drag helper above reads them from.
+    for (const fn of listeners.get("id:tidy:click") || []) await fn({});
+    sandbox.fetch = keep3;
+    check("  and pressing it asks for exactly that, on this canvas",
+      sent && sent.verb === "tidy_shots"
+      && sent.item === "content/travail-selectionne", JSON.stringify(sent));
+    check("  then says what moved, and that Annuler takes it back",
+      /remontée de 246/.test(byId.get("says").textContent)
+      && /Annuler/.test(byId.get("says").textContent),
+      byId.get("says").textContent);
+  }
+  // AND NOT WHEN THERE IS NOTHING TO CLOSE. The panel's `model` is a
+  // top-level `let` inside the script, which is invisible from here —
+  // so the tidy canvas is handed to it the way the server would, as the
+  // `tree` on a reply, and the panel repaints from that.
+  {
+    const base = await (await sandbox.fetch("/api/tree")).json();
+    const its = base.tree.desks.find(
+      (x) => x.path === "content/travail-selectionne");
+    its.gap = 0;
+    const keep4 = sandbox.fetch;
+    sandbox.fetch = async () => ({ ok: true,
+      json: async () => ({ did: {}, tree: base.tree, n: 5 }) });
+    for (const fn of listeners.get("id:tidy:click") || []) await fn({});
+    sandbox.fetch = keep4;
+    choose("travail");
+    check("a composition already at the top is offered nothing",
+      !/id="tidy"/.test(look.innerHTML) && !/vide au-dessus/.test(look.innerHTML),
+      look.innerHTML.slice(0, 160));
+  }
+
+  // ---- the slot she meant, named after the fact --------------------  // ---- the slot she meant, named after the fact --------------------
   // HER FIRST BUG REPORT ON THIS. He dropped a folder he had drawn onto
   // pellicules and it became photograph 13.png, because a folder that
   // holds its photographs itself takes a picture onto the PAGE unless
