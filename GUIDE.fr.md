@@ -14,7 +14,8 @@ Garde-les sous la main — tout le reste du guide en dépend.
 
 | | |
 |---|---|
-| **le site en ligne**, à regarder tout de suite | <https://bdcbqa314159.github.io/myBureau/> |
+| **la démonstration en ligne**, à regarder tout de suite | <https://bdcbqa314159.github.io/myBureau/> |
+| **ton site à toi**, quand ta copie est en place | `Settings → Pages` te donne l'adresse |
 | **le dépôt**, d'où tu copieras le site sur ton Mac | <https://github.com/bdcbqa314159/myBureau> |
 
 ---
@@ -655,12 +656,30 @@ du formulaire — sont tous dans `config.toml`, dans le bloc
 
 ## Étape 4 — publier
 
-> **Pas encore.** Tant que le dépôt est celui de Bernardo, **Push
-> origin** sera refusé : tu n'as pas les droits d'écriture dessus, et
-> c'est normal à ce stade. Pour l'instant tu travailles sur ta copie,
-> tu regardes le résultat avec `preview.command`, et tu lui envoies tes
-> remarques. Cette étape devient la tienne le jour où le dépôt est le
-> tien — la suite est écrite pour ce jour-là.
+> **Sur ta propre copie, Push marche.** Si tu travailles sur une copie
+> du dépôt faite depuis ton compte (une *fork*), le dépôt est le tien et
+> tu as le droit d'y écrire. Si tu travailles sur le dépôt de Bernardo,
+> **Push origin** sera refusé — c'est normal : tu regardes avec
+> `preview.command` et tu lui envoies tes remarques.
+>
+> **Deux réglages, une seule fois**, sur github.com dans TON dépôt —
+> GitHub ne les met pas tout seul sur une copie :
+>
+> 1. onglet **Actions** → le bouton vert *I understand my workflows, go
+>    ahead and enable them*
+> 2. **Settings → Pages** → *Source* : **GitHub Actions**
+>
+> C'est tout. Ensuite **GitHub Desktop suffit** : *Commit to main*, puis
+> *Push origin*, comme ci-dessous — et ton site se réécrit tout seul.
+>
+> Ton adresse est `https://TON-COMPTE.github.io/NOM-DU-DÉPÔT/` — tu la
+> retrouves toujours dans **Settings → Pages**.
+>
+> **Si Bernardo t'a préparé une autre branche** (`develop` par exemple)
+> et que c'est là que tu travailles, il y a un troisième réglage :
+> **Settings**, en haut → *Default branch* → cette branche. C'est **la
+> branche par défaut, et elle seule, qui est publiée** : comme ça, les
+> mises à jour du moteur n'écrasent jamais ton site.
 
 Dans **GitHub Desktop** :
 
