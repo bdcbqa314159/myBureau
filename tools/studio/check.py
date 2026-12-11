@@ -2249,11 +2249,26 @@ def identity_cases(tmp: pathlib.Path) -> None:
     cfg.write_text(before.replace("live = false", "live = true"), encoding="utf-8")
     verbs.set_identity("valentina pour", "STUDIO S")
     now = cfg.read_text(encoding="utf-8")
+    # THE DEMO BLOCK IS UNTOUCHED — compared against what it SAID, not
+    # against the words this repository happens to have in it.
+    #
+    # This asserted `owner = "a demo of"`, which is the demo's own name.
+    # The client forked the engine, typed her two words into the
+    # panel's bandeau fields — exactly what they are for — and her
+    # deploy went red on her first edit, in a check about a block her
+    # edit had not touched. A red check costs her the published site,
+    # so this one was expensive: 2026-12-11, her fork, commit
+    # "Nouveau titre".
+    def block(text, name):
+        got = re.search(r'\[extra\.' + name + r'\]([^\[]*)', text, re.S)
+        return got.group(1) if got else ""
+
     check("with live = true it writes [extra.real] instead",
-          re.search(r'\[extra\.real\][^\[]*owner\s*=\s*"valentina pour"', now, re.S)
+          re.search(r'owner\s*=\s*"valentina pour"', block(now, "real"))
           is not None
-          and re.search(r'\[extra\.demo\][^\[]*owner\s*=\s*"a demo of"', now, re.S)
-          is not None)
+          and block(now, "demo") == block(before, "demo"),
+          "demo block was {!r}, is now {!r}".format(
+              block(before, "demo")[:60], block(now, "demo")[:60]))
     cfg.write_text(before, encoding="utf-8")
 
 
