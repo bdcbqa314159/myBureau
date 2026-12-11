@@ -958,6 +958,43 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     for bad in ("x", None, float("nan"), float("inf")):
         check("  {!r} is refused rather than written into TOML".format(bad),
               refused(verbs.place_shot, SEL, "05.jpg", bad, 1, 10) != "")
+    # ---- WHAT COUNTS AS A PHOTOGRAPH ON A PAGE THAT HOLDS THEM ------
+    #
+    # `not_photographs` reserves `icon`, `poster`, `wallpaper` and
+    # `about` everywhere. On a gallery or a canvas the last three mean
+    # nothing — no film, no wallpaper drawn, and `about` is the home
+    # desk's window — so a photograph she named `poster.jpg` in Finder
+    # was NOWHERE: not on the page, not in this list, and not offered
+    # to be thrown away. Found reviewing the canvas at Bernardo's ask;
+    # he chose to let the name be a photograph there.
+    #
+    # `icon` STAYS OURS, because an icon is what the thing looks like on
+    # the desk and both of those pages have one.
+    print()
+    for name in ("poster.jpg", "wallpaper.jpg", "about.jpg", "icon.jpg"):
+        (tmp / SEL / name).write_bytes(pixels)
+    listed = the_model2.photographs(tmp / SEL, (tmp / SEL / "_index.md")
+                                    .read_text(encoding="utf-8"))
+    check("on a canvas, a photograph she called poster.jpg is hers",
+          "poster.jpg" in listed, str(listed))
+    check("  and so are wallpaper.jpg and about.jpg",
+          "wallpaper.jpg" in listed and "about.jpg" in listed, str(listed))
+    check("  while icon.jpg is still ours, and is not among her work",
+          "icon.jpg" not in listed, str(listed))
+    check("  the verbs agree with the panel, or one of them is lying",
+          sorted(verbs.photographs_in(tmp / SEL)) == sorted(listed))
+    check("  so she can place it", refused(verbs.place_shot, SEL,
+                                           "poster.jpg", 10, 10, 30) == "")
+    check("  and throw it away",
+          refused(verbs.remove_image, SEL, "poster.jpg") == "")
+    verbs.undo(); verbs.undo()
+    # AND NOWHERE ELSE: on a project, `poster` is the film's affiche and
+    # stays ours.
+    (tmp / OUR_PROJECT / "poster.jpg").write_bytes(pixels)
+    check("on an ordinary project poster.jpg is still the affiche, not her work",
+          "poster.jpg" not in verbs.photographs_in(tmp / OUR_PROJECT),
+          str(verbs.photographs_in(tmp / OUR_PROJECT)))
+
     # ---- THE EMPTY SPACE ABOVE HER FIRST PHOTOGRAPH -----------------
     #
     # The canvas is flush at the BOTTOM — the page is exactly as tall as

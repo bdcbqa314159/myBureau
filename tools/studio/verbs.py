@@ -49,6 +49,7 @@ TRASH = STUDIO / "trash"
 # config.toml owns these. See tools/filetypes.py.
 IMAGE, VIDEO, DOC = filetypes.IMAGE, filetypes.VIDEO, filetypes.DOC
 SPOKEN_FOR = filetypes.SPOKEN_FOR
+ON_A_CANVAS = filetypes.SPOKEN_FOR_ON_A_CANVAS
 
 # What to say when she hands over something the site cannot show. A list
 # of permitted extensions is not an answer — it does not say what to do
@@ -265,10 +266,18 @@ def inside(p: "pathlib.Path | str") -> pathlib.Path:
 
 
 def photographs_in(d: pathlib.Path) -> list:
-    """Her photographs in this folder — not ours, not a page of a PDF."""
+    """Her photographs in this folder — not ours, not a page of a PDF.
+
+    ON A PAGE THAT HOLDS PHOTOGRAPHS only `icon` is ours: `poster`,
+    `wallpaper` and `about` mean nothing on a gallery or a canvas, and
+    reserving them there made a file she named `poster.jpg` impossible
+    to place, describe or throw away. See
+    filetypes.SPOKEN_FOR_ON_A_CANVAS.
+    """
+    ours = ON_A_CANVAS if holds_photographs(d) else SPOKEN_FOR
     return [f.name for f in sorted(d.iterdir())
             if f.is_file() and f.suffix.lower() in IMAGE
-            and f.stem.lower() not in SPOKEN_FOR
+            and f.stem.lower() not in ours
             and f.stem.lower().split("-")[0] != "page"]
 
 

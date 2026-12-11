@@ -315,6 +315,13 @@ les photos du projet. C'est aussi comme ça qu'on donne une texture à un
 dossier — le léopard, le croco — en mettant un `icon.png` à côté de son
 `_index.md`.
 
+> **Trois autres noms sont réservés** — `poster`, `wallpaper` et
+> `about` — mais **seulement dans un projet** : l'affiche d'un film, le
+> fond d'écran d'un bureau, ton portrait. Sur **pellicules** et sur
+> **travail sélectionné**, ces noms ne veulent rien dire : une photo
+> que tu appelles `poster.jpg` y est une photo comme les autres. Seul
+> `icon` reste réservé partout.
+
 > S'il n'y a aucune image dans le dossier, c'est la fin du titre qui
 > décide : `.jpg` donne une photo, `.mov` une pellicule, le reste un
 > document.
@@ -476,6 +483,12 @@ l'endroit : entre dans la page, et chaque photo se déplace à la main.
 > descendre pour la voir. C'est fait exprès : elle ne recouvre rien, et
 > elle est assez étroite pour que tu puisses la faire glisser où tu
 > veux. À toi de lui donner sa place.
+
+> **Un GIF animé y garde son mouvement.** Les photos sont
+> redimensionnées pour le web ; un GIF est copié tel quel, parce que le
+> redimensionner en ferait une image fixe. C'est donc son poids
+> complet qui part sur le site : si tu en mets un gros, `preview.sh` te
+> le dit.
 
 > **Du vide en haut de la page ?** Si tu jettes les photos du haut de ta
 > composition, leur place reste vide : les autres ne remontent pas

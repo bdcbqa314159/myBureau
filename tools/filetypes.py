@@ -92,6 +92,25 @@ MEDIA = IMAGE | VIDEO | DOC
 # a shorter one.
 SPOKEN_FOR = spoken_for()
 
+# ON A PAGE THAT HOLDS PHOTOGRAPHS, ONLY `icon` IS OURS.
+#
+# `poster`, `wallpaper` and `about` are names the engine took for
+# itself, and on the gallery and the canvas they mean nothing: neither
+# has a film, neither draws a wallpaper — look.py already reports a
+# wallpaper declared there as a line that does nothing — and `about`
+# belongs to the home desk's window.
+#
+# So a photograph she names `poster.jpg` on one of those pages was
+# NOWHERE: not on the page, not in the panel's list, and not offered
+# to be thrown away. She renames a file in Finder — a poster she
+# designed — and it vanishes with nothing said. Found reviewing the
+# canvas at Bernardo's ask, 2026-12-11; he chose to let the name be a
+# photograph there rather than keep it reserved and warn.
+#
+# `icon` stays ours everywhere, because an icon is what a thing looks
+# like on a desk and both of those pages have one.
+SPOKEN_FOR_ON_A_CANVAS = {"icon"}
+
 IMAGE_TYPES = _bare["image"]
 VIDEO_TYPES = _bare["video"]
 DOC_TYPES = _bare["doc"]

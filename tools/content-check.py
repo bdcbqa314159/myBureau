@@ -1975,10 +1975,18 @@ Une selection, plutot que tout.
     # everything, full width. Nothing in the real tree is unplaced,
     # so without this fixture the path is never executed.
     (here / "09.jpg").write_bytes(shot)
-    # AND A WALLPAPER BESIDE THEM, which is not one of her
-    # photographs. This used to be asserted on the road; the canvas
-    # has the same exposure and now owns the expectation.
+    # AND TWO RESERVED NAMES BESIDE THEM. `wallpaper` is no longer
+    # reserved here — a canvas draws no wallpaper, so the name means
+    # nothing and a photograph she called that is her work. `icon` IS
+    # still ours: it is the folder's face on the desk, and showing it
+    # among her photographs would be showing it twice.
     (here / "wallpaper.jpg").write_bytes(shot)
+    (here / "icon.jpg").write_bytes(shot)
+    # THE ONES THE COMPOSITION DOES NOT NAME, listed once here rather
+    # than spelled into four expectations below — `09.jpg` was the only
+    # one until `wallpaper.jpg` became her work on a canvas, and three
+    # assertions quietly meant "the unplaced one" while saying "09".
+    NEVER_PLACED = ("09.jpg", "wallpaper.jpg")
 
     ok, log = build(d)
     html = page(d, "une-toile/index.html")
@@ -2091,8 +2099,12 @@ Une selection, plutot que tout.
 
     return [
         ("builds", ok),
+        # TEN NOW, NOT NINE: the `wallpaper.jpg` above counts. Only
+        # `icon` is ours on a page that holds photographs — see
+        # filetypes.SPOKEN_FOR_ON_A_CANVAS and `nothing on the canvas
+        # disappears`.
         ("every photograph is on the canvas, and only photographs",
-         len(put) == 9 and "wallpaper.jpg" not in put),
+         len(put) == 10 and "icon.jpg" not in put, str(sorted(put))),
         # SHE PUT IT THERE, AND IT IS THERE. The three numbers off the
         # rendered page, not out of the file they were written in.
         ("a picture sits where she put it",
@@ -2106,13 +2118,13 @@ Une selection, plutot que tout.
          at("04.jpg")[0] + at("04.jpg")[2] <= at("05.jpg")[0]),
         # CRITERION 8: as tall as the lowest picture reaches, which with
         # the unplaced one below everything is the unplaced one.
-        # 45, NOT 100: the unplaced width changed when a full-width
-        # picture turned out to be the one width `place_shot` cannot
-        # move. The kit photograph is 3:2, so its height is 45 * 2/3.
+        # THE LOWEST OF THEM ALL, found rather than named. This named
+        # `09.jpg`, which stopped being the lowest the moment a second
+        # unplaced picture existed — and two of them exist now that
+        # `wallpaper.jpg` is her work on a canvas.
         ("the canvas is as tall as its lowest picture",
-         bool(tall) and "09.jpg" in put
-         and abs(float(tall.group(1))
-                 - (at("09.jpg")[1] + 45 * 2 / 3)) < 0.5,
+         bool(tall) and abs(float(tall.group(1))
+                            - max(v[1] + v[2] * 2 / 3 for v in put.values())) < 0.5,
          tall.group(1) if tall else "no --tall"),
         # IT IS PAPER, NOT THE DESKTOP'S GROUND. The body class was
         # `selection`, which no stylesheet has a rule for, so it fell
@@ -2146,8 +2158,10 @@ Une selection, plutot que tout.
               or "une-toile/icon" in home_icon)),
         # CRITERION 13
         ("a picture she never placed still appears, below the rest",
-         "09.jpg" in put and at("09.jpg")[2] == 45.0
-         and at("09.jpg")[1] > max(v[1] for k, v in put.items() if k != "09.jpg")),
+         all(n in put and at(n)[2] == 45.0 for n in NEVER_PLACED)
+         and min(at(n)[1] for n in NEVER_PLACED)
+             > max(v[1] for k, v in put.items() if k not in NEVER_PLACED),
+         str(put)),
         ("and nothing hangs off the right edge",
          all(v[0] + v[2] <= 100 for v in put.values())),
         # CRITERION 6: proportional, so one page serves every width.
@@ -2186,9 +2200,10 @@ Une selection, plutot que tout.
         ("and one composed on the right hangs from the right",
          side("03.jpg") == "right"),
         ("the sides alternate, as her composition does",
-         [side(f) for f in sorted(style) if f != "09.jpg"]
+         [side(f) for f in sorted(style) if f not in NEVER_PLACED]
          == ["right", "left", "right", "left", "right", "left",
-             "right", "left"]),
+             "right", "left"],
+         str([(f, side(f)) for f in sorted(style)])),
         # PAUSES: hers vary, so these must vary — and the first has
         # none, because there is nothing above it.
         ("the pauses follow the gaps she left, rather than repeating",
@@ -4625,6 +4640,148 @@ def case_a_photograph_she_drops_can_be_moved(
     ]
 
 
+def case_nothing_on_the_canvas_disappears(
+        d: pathlib.Path) -> list[tuple[str, bool]]:
+    """Four ways the canvas could hide a photograph of hers.
+
+    FOUND REVIEWING FOR THE FAMILY of the bug in #198 — *this one was
+    horrible* — where a dropped photograph arrived at a width from
+    which nothing could be dragged. The family is: **a state that is
+    legal to write and impossible to use.**
+
+    1. AN UNPLACED PHOTOGRAPH LANDED ON HER WORK. It took its place
+       from `tall + 6`, the bottom of everything SEEN SO FAR, so a
+       photograph the composition does not name went below its
+       predecessors and across any placed picture that sorted after
+       it. His were `09` and `10`, which sort last — the only reason
+       they stacked below.
+    2. A GIF WAS FLATTENED. Everything here goes through
+       `resize_image`, which hands back a still, while the desk
+       protects `icon.gif` deliberately (#187, #192). His decision:
+       serve it whole and let `look.py` mind the weight.
+    3. `poster.jpg` WAS NOWHERE — not on the page, not in the panel.
+       `not_photographs` reserves `poster`, `wallpaper` and `about`
+       everywhere, and on a page that holds photographs none of them
+       means anything. His decision: only `icon` stays ours there.
+    4. The three numbers are clamped by the panel and by nothing else,
+       and the guide invites her to edit these files by hand —
+       `tools/look.py` owns that one; `look.py reads a composition` is
+       the case for it.
+    """
+    photo = (ROOT / "kit/photos/01-landscape-1800x1200.jpg").read_bytes()
+    gif = (ROOT / "kit/icons/icon-loop.gif").read_bytes()
+    here = d / "content" / "une-toile"
+    here.mkdir()
+    for lang in ("", ".en"):
+        (here / "_index{}.md".format(lang)).write_text(
+            '+++\ntitle = "une toile"\ntemplate = "selection.html"\n\n'
+            '[extra]\nkind = "folder"\nband = false\n\n[extra.shot]\n'
+            # placed, and it sorts AFTER the unplaced one on purpose
+            '"50-placee.jpg" = { left = 30, top = 0, width = 55 }\n+++\n',
+            encoding="utf-8")
+    (here / "00-jamais-placee.jpg").write_bytes(photo)   # sorts first
+    (here / "50-placee.jpg").write_bytes(photo)
+    (here / "60-bouge.gif").write_bytes(gif)
+    (here / "poster.jpg").write_bytes(photo)
+    ok, log = build(d)
+    html = page(d, "une-toile/index.html")
+    put, src = {}, {}
+    for m in re.finditer(r'data-shot="([^"]+)"[^>]*?style="([^"]*)"', html, re.S):
+        v = dict(re.findall(r'--([\w-]+)\s*:\s*([^;"]+)', m.group(2)))
+        put[m.group(1)] = (float(v["x"]), float(v["y"]), float(v["w"]))
+    for m in re.finditer(r'data-shot="([^"]+)"[^>]*>\s*<img[^>]*src="([^"]+)"',
+                         html, re.S):
+        src[m.group(1)] = m.group(2).split("/")[-1]
+
+    def bottom(name, aspect=1200 / 1800):
+        x, y, w = put[name]
+        return y + w * aspect
+
+    return [
+        ("builds", ok, log[-200:]),
+        # 1. BELOW EVERYTHING, whatever order the folder is listed in.
+        ("a photograph the composition does not name is below all of it",
+         put["00-jamais-placee.jpg"][1] >= bottom("50-placee.jpg"), str(put)),
+        ("so it cannot land on top of work she placed",
+         put["00-jamais-placee.jpg"][1] > put["50-placee.jpg"][1], str(put)),
+        # 2. A GIF KEEPS MOVING.
+        ("a GIF is served whole, so it is still a GIF",
+         src.get("60-bouge.gif", "").endswith(".gif"), str(src)),
+        ("and it is offered no second size, because there is one file",
+         'srcset="{}'.format(src.get("60-bouge.gif")) not in html),
+        ("while a photograph beside it still goes through the resizer",
+         src.get("50-placee.jpg", "").endswith(".webp"), str(src)),
+        # 3. A RESERVED NAME IS JUST A NAME HERE.
+        ("a photograph she called poster.jpg is on the page",
+         "poster.jpg" in put, str(sorted(put))),
+        ("and it is resized like any other photograph of hers",
+         src.get("poster.jpg", "").endswith(".webp"), str(src)),
+        # AND `icon` IS STILL OURS, or the folder's face would be shown
+        # twice: once as the icon on the desk and once as her work.
+        ("but `icon` is still ours, so a face is not also a photograph",
+         "icon.jpg" not in put and "icon.png" not in put, str(sorted(put))),
+    ]
+
+
+def case_look_reads_a_composition(d: pathlib.Path) -> list[tuple[str, bool]]:
+    """`look.py` says when a composition cannot be seen.
+
+    The three numbers are clamped by the panel and by NOTHING ELSE —
+    and `GUIDE.fr.md` tells her she can edit these files by hand, so a
+    text editor walks straight past the clamp. Typed in TextEdit this
+    builds clean and `look.py` said *nothing to report*:
+
+        "08.jpg" = { left = 90, top = -40, width = 0 }
+
+    a photograph of no width, off the right edge, above the top of the
+    page. look.py is the tool whose whole job is to say what builds and
+    then quietly does nothing, so this is its work.
+
+    AND THE WEIGHT OF A GIF, which is the price of serving it whole so
+    it keeps moving: nothing stands between her and a ten-megabyte
+    page.
+    """
+    photo = (ROOT / "kit/photos/01-landscape-1800x1200.jpg").read_bytes()
+    here = d / "content" / "une-toile"
+    here.mkdir()
+    (here / "_index.md").write_text(
+        '+++\ntitle = "une toile"\ntemplate = "selection.html"\n\n'
+        '[extra]\nkind = "folder"\nband = false\n\n[extra.shot]\n'
+        '"01.jpg" = { left = 90, top = -40, width = 0 }\n'
+        '"02.jpg" = { left = 80, top = 10, width = 40 }\n'
+        '"partie.jpg" = { left = 10, top = 10, width = 30 }\n'
+        '"03.jpg" = { left = 10, top = 10, width = 140 }\n+++\n',
+        encoding="utf-8")
+    for n in ("01.jpg", "02.jpg", "03.jpg"):
+        (here / n).write_bytes(photo)
+    (here / "lourd.gif").write_bytes(
+        (ROOT / "kit/icons/icon-loop.gif").read_bytes() + b"\x00" * (3 << 20))
+    said = subprocess.run([sys.executable, str(d / "tools/look.py")], cwd=d,
+                          capture_output=True, text=True).stdout
+    return [
+        ("it notices a photograph drawn at no width at all",
+         "width = 0" in said and "invisible" in said, said[:300]),
+        ("and one hanging off the edge of the page",
+         "off the edge" in said and "80" in said, said[:300]),
+        ("and one wider than the page itself",
+         "wider than the page" in said, said[:300]),
+        ("and one above the top, where nothing is drawn",
+         "above the top" in said, said[:300]),
+        ("and a line for a photograph that is no longer there",
+         "partie.jpg" in said and "does nothing" in said, said[:300]),
+        # THE PRICE OF A MOVING PICTURE, which is hers to decide once
+        # she can see it.
+        ("and a GIF heavy enough to matter, since nothing resizes one",
+         "lourd.gif" in said and "MB" in said, said[:400]),
+        # EVERY ONE OF THEM OFFERS THE REPAIR, which is look.py's shape:
+        # the line under each one says what to do.
+        ("each of them says what to do about it",
+         said.count("fix:") >= 6, said[:200]),
+        # AND IT STILL EXITS 0 — none of this stops the site working.
+        ("and none of it is called an error", "stop the site working" in said),
+    ]
+
+
 CASES = [
     ("a project with no icon", case_no_icon),
     ("PHOTO.JPG in capitals", case_shouting_extension),
@@ -4700,6 +4857,9 @@ CASES = [
      case_the_canvas_serves_a_retina_screen),
     ("a photograph she drops can be moved",
      case_a_photograph_she_drops_can_be_moved),
+    ("nothing on the canvas disappears",
+     case_nothing_on_the_canvas_disappears),
+    ("look.py reads a composition", case_look_reads_a_composition),
 ]
 
 

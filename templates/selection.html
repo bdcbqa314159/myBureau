@@ -45,6 +45,11 @@
     draw. Tera cannot keep a running maximum across a loop except
     through set_global, and it cannot sort, so this is the shape. -#}
 {%- set_global tall = 0 -%}
+{#- WHERE HER PLACED WORK ENDS. Kept apart from `tall` because the
+    unplaced pictures are stacked from it, and a running maximum that
+    already includes them would push each one further down than the
+    last. -#}
+{%- set_global floor = 0 -%}
 {#- AND THE SPREAD OF HER WIDTHS, for the phone. Not 5..100 but the
     narrowest and widest she actually used: a composition whose
     pictures run 28..56 would otherwise map into a band so tight that
@@ -57,8 +62,17 @@
   {%- endif -%}
   {%- set file = asset | split(pat="/") | last -%}
   {%- set ext = file | split(pat=".") | last | lower -%}
-  {%- if ext in config.extra.image_types
-         and not (file | split(pat=".") | first in config.extra.not_photographs) -%}
+  {#- ONLY `icon` IS OURS HERE. `not_photographs` reserves `poster`,
+    `wallpaper` and `about` as well, and on a page that holds
+    photographs those three mean nothing: there is no film, no
+    wallpaper is drawn, and `about` belongs to the home desk's window.
+    A photograph she named `poster.jpg` was NOWHERE — not on the page,
+    not in the panel's list, not even offered to be thrown away. The
+    panel's own readers were taught the same narrower rule at the same
+    time: filetypes.SPOKEN_FOR_ON_A_CANVAS, model.photographs,
+    verbs.photographs_in. -#}
+{%- if ext in config.extra.image_types
+         and (file | split(pat=".") | first) != "icon" -%}
     {%- set shape = get_image_metadata(path=asset) -%}
     {#- A PICTURE SHE HAS NEVER PLACED still has to appear, or dropping
         one would look like losing it. It goes below everything, in the
@@ -97,11 +111,46 @@
       {%- set_global wide = s.width | default(value=100) -%}
       {%- set_global placed = true -%}
     {%- endif -%}
-    {%- if not placed -%}{%- set_global at = tall + 6 -%}{%- endif -%}
-    {%- set_global bottom = at + (wide * shape.height / shape.width) -%}
-    {%- if bottom > tall -%}{%- set_global tall = bottom -%}{%- endif -%}
-    {%- if placed and wide < thin -%}{%- set_global thin = wide -%}{%- endif -%}
-    {%- if placed and wide > fat -%}{%- set_global fat = wide -%}{%- endif -%}
+    {#- THE FLOOR OF HER PLACED WORK, and only that. This loop also
+        positioned the unplaced ones, from `tall + 6` — the running
+        maximum, which is the bottom of everything SEEN SO FAR rather
+        than of everything. So a photograph the composition does not
+        name landed below its predecessors and ON TOP of any placed
+        picture that happened to sort after it:
+
+            00.jpg  unplaced  10..55 across,  6..36 down
+            01.jpg  placed    30..85 across,  0..36.7 down   -> overlapping
+
+        Bernardo's were `09` and `10`, which sort last. That is the
+        only reason they stacked below his work rather than across it.
+
+        Found reviewing for the family of the bug in #198, at his ask.
+        The unplaced ones are laid out in a second pass below, once
+        this one knows where ALL the placed work ends. -#}
+    {%- if placed -%}
+      {%- set_global bottom = at + (wide * shape.height / shape.width) -%}
+      {%- if bottom > floor -%}{%- set_global floor = bottom -%}{%- endif -%}
+      {%- if wide < thin -%}{%- set_global thin = wide -%}{%- endif -%}
+      {%- if wide > fat -%}{%- set_global fat = wide -%}{%- endif -%}
+    {%- endif -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- set_global tall = floor -%}
+{#- AND NOW THE ONES SHE HAS NEVER PLACED, stacked from the floor of
+    everything placed — so "below everything" is true whatever order
+    zola lists the folder in. The rendering pass starts its own run at
+    `floor` and advances it the same way. -#}
+{%- for asset in section.assets -%}
+  {%- if lang != config.default_language -%}
+    {%- set asset = asset | replace(from="/" ~ lang ~ "/", to="/") -%}
+  {%- endif -%}
+  {%- set file = asset | split(pat="/") | last -%}
+  {%- set ext = file | split(pat=".") | last | lower -%}
+  {%- if ext in config.extra.image_types
+         and (file | split(pat=".") | first) != "icon"
+         and not (section.extra.shot and section.extra.shot[file]) -%}
+    {%- set shape = get_image_metadata(path=asset) -%}
+    {%- set_global tall = tall + 6 + (45 * shape.height / shape.width) -%}
   {%- endif -%}
 {%- endfor -%}
 {#- An empty folder has no height at all, and `aspect-ratio: 100 / 0`
@@ -131,7 +180,10 @@
     the panel turns a drag here into a place_shot and needs the path,
     and deriving one from the url is a guess. -#}
 <div class="canvas" data-desk="content/{{ section.colocated_path }}" style="--tall:{{ tall }}">
-  {%- set_global below = 0 -%}
+  {#- THE RUN STARTS AT THE FLOOR of her placed work, measured in the
+      pass above — so an unplaced picture is below ALL of it and not
+      merely below whatever sorted before it. -#}
+  {%- set_global below = floor -%}
   {%- for asset in section.assets -%}
     {%- if lang != config.default_language -%}
       {%- set asset = asset | replace(from="/" ~ lang ~ "/", to="/") -%}
@@ -139,7 +191,7 @@
     {%- set file = asset | split(pat="/") | last -%}
     {%- set ext = file | split(pat=".") | last | lower -%}
     {%- if ext in config.extra.image_types
-           and not (file | split(pat=".") | first in config.extra.not_photographs) -%}
+           and (file | split(pat=".") | first) != "icon" -%}
       {%- set shape = get_image_metadata(path=asset) -%}
       {#- UNPLACED: a tenth in from the left, a little under half the
           page wide. Narrow enough that `place_shot` has somewhere to
@@ -156,11 +208,12 @@
         {%- set_global wide = s.width | default(value=100) -%}
         {%- set_global placed = true -%}
       {%- endif -%}
+      {#- ONLY THE UNPLACED ONES ADVANCE THE RUN. The placed ones are
+          already inside `floor`; letting them push it along as well
+          sent each unplaced picture further down than the last for no
+          reason she could see. -#}
       {%- if not placed -%}
         {%- set_global at = below + 6 -%}
-        {%- set_global below = at + (wide * shape.height / shape.width) -%}
-      {%- endif -%}
-      {%- if placed and (at + (wide * shape.height / shape.width)) > below -%}
         {%- set_global below = at + (wide * shape.height / shape.width) -%}
       {%- endif -%}
       {#- Resized to the WIDTH IT IS DRAWN AT, give or take: a picture
@@ -171,7 +224,25 @@
       {%- set_global want = wide * 16 -%}
       {%- if want > shape.width -%}{%- set_global want = shape.width -%}{%- endif -%}
       {%- if want < 320 -%}{%- set_global want = 320 -%}{%- endif -%}
-      {%- set one = resize_image(path=asset, width=want, op="fit_width", format="webp", quality=78) -%}
+      {#- A GIF IS SERVED WHOLE, which is the same rule the desk uses
+          for `icon.gif`. Everything here goes through `resize_image`,
+          and resizing a GIF hands back a STILL — so a moving picture
+          she put on her composition stopped moving, silently, while
+          the engine was careful about it everywhere else (#187, #192).
+          Bernardo chose this answer over refusing the file: it keeps
+          moving and she pays for the bytes.
+
+          Weight is then the risk, so `look.py` says when one is heavy
+          — see `une image qui bouge` there. -#}
+      {%- set_global moving = ext == "gif" -%}
+      {%- if moving -%}
+        {%- set_global one_url = get_url(path=asset) -%}
+        {%- set_global one_w = shape.width -%}
+      {%- else -%}
+        {%- set one = resize_image(path=asset, width=want, op="fit_width", format="webp", quality=78) -%}
+        {%- set_global one_url = one.url -%}
+        {%- set_global one_w = one.width -%}
+      {%- endif -%}
       {#- AND THE SAME PICTURE FOR A SCREEN WITH TWICE THE PIXELS.
 
           Her Mac is one, and so is every phone she will show this on.
@@ -191,7 +262,16 @@
       {%- set_global twice = want * 2 -%}
       {%- if twice > 2400 -%}{%- set_global twice = 2400 -%}{%- endif -%}
       {%- if twice > shape.width -%}{%- set_global twice = shape.width -%}{%- endif -%}
-      {%- set two = resize_image(path=asset, width=twice, op="fit_width", format="webp", quality=78) -%}
+      {#- NO SECOND CANDIDATE FOR A GIF: there is one file and it is
+          the whole of it. -#}
+      {%- if moving -%}
+        {%- set_global two_url = one_url -%}
+        {%- set_global two_w = one_w -%}
+      {%- else -%}
+        {%- set two = resize_image(path=asset, width=twice, op="fit_width", format="webp", quality=78) -%}
+        {%- set_global two_url = two.url -%}
+        {%- set_global two_w = two.width -%}
+      {%- endif -%}
       {%- set alt = "" -%}
       {%- if section.extra.alt and section.extra.alt[file] %}{%- set alt = section.extra.alt[file] -%}{%- endif -%}
       {#- WHICH PICTURE THIS IS, READING DOWN — for the phone, and only
@@ -223,7 +303,7 @@
         {%- endif -%}
         {%- set of = o | split(pat="/") | last -%}
         {%- if of | split(pat=".") | last | lower in config.extra.image_types
-               and not (of | split(pat=".") | first in config.extra.not_photographs) -%}
+               and (of | split(pat=".") | first) != "icon" -%}
           {%- if section.extra.shot and section.extra.shot[of] -%}
             {%- if (section.extra.shot[of].top | default(value=0)) < mine -%}
               {%- set_global rank = rank + 1 -%}
@@ -357,8 +437,8 @@
             Only when there is genuinely a second candidate: for a file
             narrower than twice its drawn size both urls are the same
             and a srcset of one picture twice is noise. -#}
-        <img src="{{ one.url }}"
-             {%- if two.width > one.width %} srcset="{{ one.url }} {{ one.width }}w, {{ two.url }} {{ two.width }}w"
+        <img src="{{ one_url }}"
+             {%- if two_w > one_w %} srcset="{{ one_url }} {{ one_w }}w, {{ two_url }} {{ two_w }}w"
              sizes="(max-width: 52rem) 92vw, {{ wide }}vw"{% endif %}
              width="{{ shape.width }}" height="{{ shape.height }}"
              alt="{{ alt }}" loading="lazy" decoding="async">
