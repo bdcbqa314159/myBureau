@@ -1629,10 +1629,27 @@ look.addEventListener("drop", async (e) => {
     // photograph — on a project it even becomes the icon by itself —
     // and a reminder there would be noise on the commonest gesture in
     // the panel.
-    const here = as === "photos" && (o.gallery || o.canvas)
-      ? `${f.name} ajoutée aux photos — pour l'icône, c'est la case`
-        + ` « un dossier »`
-      : said;
+    // TWO DIFFERENT THINGS SHE NEEDS TOLD, one per kind.
+    //
+    // On the GALLERY: where the face slot is, because the two drops sit
+    // side by side there and she has already aimed at the wrong one.
+    //
+    // On the CANVAS: WHERE IT WENT. A photograph the composition does
+    // not place lands below everything, which on her page is three
+    // screens down — she drops it, nothing appears to happen, and the
+    // thing is waiting out of sight. It is also the one object on the
+    // site she has to move by hand, so the sentence says that too.
+    //
+    // Not both: this line is one row of a flex bar. If the slot
+    // mix-up turns out to happen on the canvas as well, the canvas
+    // sentence is the one to lengthen.
+    const here = as !== "photos" ? said
+      : o.canvas
+        ? `${f.name} ajoutée en bas de la page — fais-la glisser où tu veux`
+        : o.gallery
+          ? `${f.name} ajoutée aux photos — pour l'icône, c'est la case`
+            + ` « un dossier »`
+          : said;
     // Shorter than it was: this line is one row of a flex bar, and the
     // two clauses can land together.
     const shrank = grew

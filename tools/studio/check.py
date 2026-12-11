@@ -958,6 +958,29 @@ def honesty_cases(tmp: pathlib.Path) -> None:
     for bad in ("x", None, float("nan"), float("inf")):
         check("  {!r} is refused rather than written into TOML".format(bad),
               refused(verbs.place_shot, SEL, "05.jpg", bad, 1, 10) != "")
+    # ---- THE WIDTH A DRAG CAN ACTUALLY START FROM -------------------
+    #
+    # `left` is clamped so `left + width` never passes 100, which is
+    # right: nothing may hang off the page. At width 100 it has one
+    # consequence nobody had noticed — the only legal left is 0, so a
+    # full-width photograph cannot be moved sideways AT ALL. Every drag
+    # was computed, sent, clamped to zero and sprang home.
+    #
+    # That is what Bernardo hit on 2026-12-11, because the canvas gave
+    # an unplaced photograph the full width. The template gives it 45
+    # now; this is the arithmetic that says why 45 works and 100 does
+    # not, in the verb where the clamp lives.
+    pinned = verbs.place_shot(SEL, "01.jpg", 50, 10, 100)
+    check("at the full width a drag sideways cannot go anywhere",
+          pinned["left"] == 0, str(pinned))
+    movable = verbs.place_shot(SEL, "01.jpg", 50, 10, 45)
+    check("  while at the width the page gives an unplaced one, it can",
+          movable["left"] == 50, str(movable))
+    far = verbs.place_shot(SEL, "01.jpg", 90, 10, 45)
+    check("  and the clamp still stops it hanging off the right edge",
+          far["left"] + far["width"] == 100, str(far))
+    verbs.undo(); verbs.undo(); verbs.undo()
+
     check("a photograph that is not there cannot be placed",
           refused(verbs.place_shot, SEL, "99.jpg", 1, 1, 10) != "")
     # THE GALLERY IS THE OTHER HALF OF THE PAIR and has no coordinates

@@ -61,10 +61,35 @@
          and not (file | split(pat=".") | first in config.extra.not_photographs) -%}
     {%- set shape = get_image_metadata(path=asset) -%}
     {#- A PICTURE SHE HAS NEVER PLACED still has to appear, or dropping
-        one would look like losing it. It goes below everything, full
-        width, in the order zola gives — see criterion 13. -#}
+        one would look like losing it. It goes below everything, in the
+        order zola gives — see criterion 13.
+
+        AND IT ARRIVES NARROW ENOUGH TO MOVE. It used to arrive at the
+        FULL WIDTH, which turns out to be the one width from which
+        nothing can be dragged anywhere: `place_shot` clamps `left` so
+        that `left + width` never passes 100, so at width 100 the only
+        legal left is 0. Every drag sideways was computed, sent,
+        clamped back to zero and sprang home.
+
+        Reported by Bernardo on 2026-12-11: he kept one of the
+        placeholders, dropped two photographs of his own, and they
+        arrived full width and immovable. Keeping one placeholder is
+        what did it — `_next_number` names the new files after the
+        highest number already there, so with `08.jpg` present they
+        became `09` and `10`, which the composition does not mention.
+        Clear them ALL out first and the new files are named `01` and
+        `02`, which it does, so they land on the old coordinates and
+        drag perfectly. Same two photographs, opposite behaviour, and
+        nothing on screen to say why.
+
+        45 is inside the range of widths she has used (28 to 56 in the
+        demonstration) and leaves 55 of the page to drag it across.
+        THE SAME TWO NUMBERS ARE SET AGAIN in the rendering pass below
+        — this one only measures. `a photograph she drops can be moved`
+        in tools/content-check.py reads them off the page, so they
+        cannot drift apart in silence. -#}
     {%- set_global at = 0 -%}
-    {%- set_global wide = 100 -%}
+    {%- set_global wide = 45 -%}
     {%- set_global placed = false -%}
     {%- if section.extra.shot and section.extra.shot[file] -%}
       {%- set s = section.extra.shot[file] -%}
@@ -116,9 +141,13 @@
     {%- if ext in config.extra.image_types
            and not (file | split(pat=".") | first in config.extra.not_photographs) -%}
       {%- set shape = get_image_metadata(path=asset) -%}
-      {%- set_global x = 0 -%}
+      {#- UNPLACED: a tenth in from the left, a little under half the
+          page wide. Narrow enough that `place_shot` has somewhere to
+          put it — see the measuring pass above for why full width
+          could not be dragged at all. -#}
+      {%- set_global x = 10 -%}
       {%- set_global at = 0 -%}
-      {%- set_global wide = 100 -%}
+      {%- set_global wide = 45 -%}
       {%- set_global placed = false -%}
       {%- if section.extra.shot and section.extra.shot[file] -%}
         {%- set s = section.extra.shot[file] -%}

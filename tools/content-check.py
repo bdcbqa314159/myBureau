@@ -2106,10 +2106,14 @@ Une selection, plutot que tout.
          at("04.jpg")[0] + at("04.jpg")[2] <= at("05.jpg")[0]),
         # CRITERION 8: as tall as the lowest picture reaches, which with
         # the unplaced one below everything is the unplaced one.
+        # 45, NOT 100: the unplaced width changed when a full-width
+        # picture turned out to be the one width `place_shot` cannot
+        # move. The kit photograph is 3:2, so its height is 45 * 2/3.
         ("the canvas is as tall as its lowest picture",
          bool(tall) and "09.jpg" in put
          and abs(float(tall.group(1))
-                 - (at("09.jpg")[1] + 100 * 2 / 3)) < 0.5),
+                 - (at("09.jpg")[1] + 45 * 2 / 3)) < 0.5,
+         tall.group(1) if tall else "no --tall"),
         # IT IS PAPER, NOT THE DESKTOP'S GROUND. The body class was
         # `selection`, which no stylesheet has a rule for, so it fell
         # through to the default — and the default is the dark ground
@@ -2142,7 +2146,7 @@ Une selection, plutot que tout.
               or "une-toile/icon" in home_icon)),
         # CRITERION 13
         ("a picture she never placed still appears, below the rest",
-         "09.jpg" in put and at("09.jpg")[2] == 100.0
+         "09.jpg" in put and at("09.jpg")[2] == 45.0
          and at("09.jpg")[1] > max(v[1] for k, v in put.items() if k != "09.jpg")),
         ("and nothing hangs off the right edge",
          all(v[0] + v[2] <= 100 for v in put.values())),
@@ -4542,6 +4546,85 @@ def case_the_canvas_serves_a_retina_screen(
     ]
 
 
+def case_a_photograph_she_drops_can_be_moved(
+        d: pathlib.Path) -> list[tuple[str, bool]]:
+    """She drops a photograph on the canvas. She can then move it.
+
+    REPORTED BY BERNARDO, 2026-12-11. He kept one placeholder, dropped
+    two photographs of his own, and they arrived FULL WIDTH with no way
+    to move them. Clearing every placeholder out first and dropping the
+    same two worked perfectly.
+
+    TWO THINGS MET. `_next_number` names a new photograph after the
+    highest number already in the folder, so with `08.jpg` still there
+    his became `09` and `10` — names the composition does not mention,
+    so they arrived unplaced. And the unplaced default was the full
+    width, which is the ONE width nothing can be dragged from:
+    `place_shot` clamps `left` so `left + width` never passes 100, so
+    at width 100 the only legal left is 0 and every sideways drag
+    sprang back. Clear the folder first and the new files are named
+    `01` and `02`, which the composition DOES mention, so they land on
+    the old coordinates and drag.
+
+    Same two photographs, opposite behaviour, nothing on screen to say
+    why. This case holds the width where the page states it, and the
+    panel's suite holds the half about dragging.
+    """
+    photo = (ROOT / "kit/photos/01-landscape-1800x1200.jpg").read_bytes()
+    here = d / "content" / "une-toile"
+    here.mkdir()
+    # A COMPOSITION WITH A HOLE IN IT, which is what his folder was: a
+    # table naming files that are gone, and files the table never names.
+    for lang in ("", ".en"):
+        (here / "_index{}.md".format(lang)).write_text(
+            '+++\ntitle = "une toile"\ntemplate = "selection.html"\n\n'
+            '[extra]\nkind = "folder"\nband = false\n\n[extra.shot]\n'
+            '"01.jpg" = { left = 30, top = 0, width = 55 }\n'
+            '"02.jpg" = { left = 2, top = 48, width = 28 }\n+++\n',
+            encoding="utf-8")
+    (here / "02.jpg").write_bytes(photo)      # one the table names
+    (here / "09.jpg").write_bytes(photo)      # two it does not
+    (here / "10.jpg").write_bytes(photo)
+    ok, log = build(d)
+    html = page(d, "une-toile/index.html")
+    put = {}
+    for m in re.finditer(r'data-shot="([^"]+)"[^>]*?style="([^"]*)"', html, re.S):
+        v = dict(re.findall(r'--([\w-]+)\s*:\s*([^;"]+)', m.group(2)))
+        put[m.group(1)] = (float(v.get("x", -1)), float(v.get("y", -1)),
+                           float(v.get("w", -1)))
+
+    def room(name: str) -> float:
+        """How far she could drag it sideways before the clamp bites."""
+        return 100 - put.get(name, (0, 0, 100))[2]
+
+    return [
+        ("builds", ok, log[-200:]),
+        ("the one the composition names is where she put it",
+         put.get("02.jpg") == (2.0, 48.0, 28.0), str(put.get("02.jpg"))),
+        ("the ones it does not name are on the page at all",
+         "09.jpg" in put and "10.jpg" in put, str(sorted(put))),
+        # THE BUG. At width 100 this number is zero, and zero is the
+        # whole of what he reported: nothing to drag it across.
+        ("and each of them has somewhere to be dragged to",
+         room("09.jpg") > 0 and room("10.jpg") > 0,
+         "room: {} and {}".format(room("09.jpg"), room("10.jpg"))),
+        ("they are not full width, which is the width that cannot move",
+         put["09.jpg"][2] < 100 and put["10.jpg"][2] < 100, str(put)),
+        ("they sit in from the edge, so the drag has room both ways",
+         put["09.jpg"][0] > 0, str(put["09.jpg"])),
+        # AND THEY DO NOT LAND ON HER WORK. Below everything, in order.
+        ("neither covers the picture she placed",
+         put["09.jpg"][1] > put["02.jpg"][1] and put["10.jpg"][1] > put["09.jpg"][1],
+         str(put)),
+        # THE TWO PASSES OF THE TEMPLATE SET THESE NUMBERS SEPARATELY —
+        # one measures the page's height, one renders. Drift between
+        # them is invisible on screen until the page is the wrong
+        # length, so the width is read back here.
+        ("both unplaced pictures arrive at the same width",
+         put["09.jpg"][2] == put["10.jpg"][2], str(put)),
+    ]
+
+
 CASES = [
     ("a project with no icon", case_no_icon),
     ("PHOTO.JPG in capitals", case_shouting_extension),
@@ -4615,6 +4698,8 @@ CASES = [
      case_a_face_she_drew_is_drawn_as_a_drawing),
     ("the canvas serves a retina screen",
      case_the_canvas_serves_a_retina_screen),
+    ("a photograph she drops can be moved",
+     case_a_photograph_she_drops_can_be_moved),
 ]
 
 
