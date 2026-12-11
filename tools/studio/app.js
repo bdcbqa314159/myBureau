@@ -963,6 +963,10 @@ function inspect(o) {
     ${hasAGround || isFilm(o) || !o.photographs.length ? "" : `<p class="hintline">La
       description sert aux personnes qui ne voient pas la photo. Elle est
       écrite une fois pour toutes les langues.</p>`}
+    ${o.canvas && o.gap > 1 ? `<p class="hintline">Il y a <b>${o.gap}</b> de
+      vide au-dessus de ta première photo — l'espace des photos que tu as
+      jetées. La page commence là.</p>
+      <button class="tidy-up" id="tidy">Resserrer vers le haut</button>` : ""}
     ${canBin ? `<button class="bin-all" id="binall">Jeter ${esc(o.titles.fr || o.name)}</button>` : ""}`;
   wire(o);
 }
@@ -1014,6 +1018,23 @@ function wire(o) {
       if (out) tell("texte enregistré");
     });
   });
+  // RESSERRER. The gap is shown rather than closed on every render —
+  // see verbs.tidy_shots for why automatic would make dragging the
+  // topmost photograph a dead gesture.
+  const tidy = look.querySelector("#tidy");
+  if (tidy) {
+    tidy.addEventListener("click", async () => {
+      const out = await act({ verb: "tidy_shots", item: o.path });
+      if (out && out.did) {
+        const said = out.did.forgotten
+          ? ` — et ${out.did.forgotten} photo(s) jetée(s) oubliée(s)`
+          : "";
+        tell(`composition remontée de ${out.did.lifted}${said}`
+             + " — Annuler la remet où elle était");
+      }
+    });
+  }
+
   const binAll = look.querySelector("#binall");
   if (binAll) {
     binAll.addEventListener("click", async () => {
