@@ -4842,6 +4842,75 @@ def case_look_reads_a_composition(d: pathlib.Path) -> list[tuple[str, bool]]:
     ]
 
 
+def case_the_form_goes_to_whoever_registered_a_key(
+        d: pathlib.Path) -> list[tuple[str, bool]]:
+    """The contact form carries the key of whoever registered one.
+
+    REPORTED BY BERNARDO, 2026-12-11, from the client's fork. She
+    registered her own key with Web3Forms, put it in
+    `[extra.contact.real]` exactly as the comment there told her to, and
+    pushed — and **every message from her published site still arrived
+    in his mailbox.** Her visitors were reaching somebody else, and her
+    key sat in the file unused with nothing to say so.
+
+    `base.html` read the real key only when `live = true`, and `live` is
+    correctly FALSE on her fork: the site carries noindex and is not
+    finished. A key is an ADDRESS, not a launch state.
+
+    So: the real key wins when it is set, the demo key is the fallback,
+    and `live` decides the name and the noindex and nothing else. This
+    repository's `real` is empty, so the demonstration is untouched.
+    """
+    cfg = d / "config.toml"
+    plain = cfg.read_text(encoding="utf-8")
+    MINE, HERS = "demo-key-aaaa", "real-key-bbbb"
+    plain = re.sub(r'(\[extra\.contact\.demo\][^\[]*access_key\s*=\s*)"[^"]*"',
+                   r'\1"{}"'.format(MINE), plain, flags=re.S)
+
+    def key_in(text: str) -> str:
+        """The key the built form posts with, for this config."""
+        cfg.write_text(text, encoding="utf-8")
+        ok, log = build(d)
+        if not ok:
+            return "BUILD FAILED: " + log[-120:]
+        got = re.search(r'name="access_key" value="([^"]*)"',
+                        page(d, "index.html"))
+        return got.group(1) if got else "no form on the page"
+
+    def with_real(text: str, key: str) -> str:
+        return re.sub(r'(\[extra\.contact\.real\][^\[]*access_key\s*=\s*)"[^"]*"',
+                      r'\1"{}"'.format(key), text, flags=re.S)
+
+    def with_live(text: str, on: bool) -> str:
+        return re.sub(r"^live = (true|false)", "live = {}".format(
+            "true" if on else "false"), text, flags=re.M)
+
+    none_set = key_in(with_live(with_real(plain, ""), False))
+    hers_not_live = key_in(with_live(with_real(plain, HERS), False))
+    hers_and_live = key_in(with_live(with_real(plain, HERS), True))
+    none_but_live = key_in(with_live(with_real(plain, ""), True))
+
+    return [
+        # THE BUG. `live` is false on her fork and must stay false.
+        ("a registered key is used even while the site says it is a demo",
+         hers_not_live == HERS, hers_not_live),
+        ("and once the site is live, the same key",
+         hers_and_live == HERS, hers_and_live),
+        # AND THE DEMONSTRATION IS UNTOUCHED: no real key, so the
+        # fallback carries it, whatever `live` says.
+        ("with no key registered the form falls back to the demo's",
+         none_set == MINE, none_set),
+        ("even with live = true, because an empty key is not an address",
+         none_but_live == MINE, none_but_live),
+        # AND THE FORM IS ACTUALLY THERE in all of it — a page with no
+        # form at all would satisfy every line above by accident.
+        ("there is a form on the page to carry it",
+         all(k in (MINE, HERS) for k in
+             (none_set, hers_not_live, hers_and_live, none_but_live)),
+         str([none_set, hers_not_live, hers_and_live, none_but_live])),
+    ]
+
+
 CASES = [
     ("a project with no icon", case_no_icon),
     ("PHOTO.JPG in capitals", case_shouting_extension),
@@ -4920,6 +4989,8 @@ CASES = [
     ("nothing on the canvas disappears",
      case_nothing_on_the_canvas_disappears),
     ("look.py reads a composition", case_look_reads_a_composition),
+    ("the form goes to whoever registered a key",
+     case_the_form_goes_to_whoever_registered_a_key),
 ]
 
 
