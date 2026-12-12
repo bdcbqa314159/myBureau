@@ -1,6 +1,28 @@
 {# one switch picks who this site belongs to — see config.toml #}
-{% if config.extra.live %}{% set_global id = config.extra.real %}{% set_global contact_key = config.extra.contact.real.access_key %}
-{% else %}{% set_global id = config.extra.demo %}{% set_global contact_key = config.extra.contact.demo.access_key %}{% endif %}
+{% if config.extra.live %}{% set_global id = config.extra.real %}
+{% else %}{% set_global id = config.extra.demo %}{% endif %}
+{#- THE FORM GOES TO WHOEVER REGISTERED A KEY, and `live` has nothing to
+    do with it.
+
+    A key is an ADDRESS, not a launch state. This read
+    `contact.real.access_key` only when `live = true`, so on the
+    client's fork — where `live` is correctly false, because the site
+    carries noindex and is not finished — she registered her own key
+    with Web3Forms, put it in `[extra.contact.real]` exactly as the
+    comment there told her to, pushed, and **every message from her
+    published site still arrived in Bernardo's mailbox.** Her key sat in
+    the file, unused, and nothing said so.
+
+    Worse than useless: her visitors reached somebody else.
+
+    So the rule is now: use the real key if there is one, and fall back
+    to the demo key when there is not. This repository's `real` is
+    empty, so the demonstration keeps using the demo key and nothing
+    about it changes. A fork fills one line and the form is theirs,
+    whatever `live` says — which is the same lesson as `base_url` in
+    #201: stop making a fork edit a line it cannot keep. -#}
+{% set_global contact_key = config.extra.contact.real.access_key %}
+{% if contact_key == "" %}{% set_global contact_key = config.extra.contact.demo.access_key %}{% endif %}
 <!doctype html>
 <html lang="{{ lang }}">
 <head>

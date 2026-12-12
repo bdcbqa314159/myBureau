@@ -652,6 +652,23 @@ Les mots qui ne sont pas les tiens — *contact*, *retour à*, les messages
 du formulaire — sont tous dans `config.toml`, dans le bloc
 `[translations]`. Une ligne par mot.
 
+> **Recevoir les messages du formulaire à ton adresse.** Le formulaire
+> passe par un service, **Web3Forms**, qui relaie les messages par
+> e-mail. Il faut une clé, à ton nom :
+>
+> 1. va sur <https://web3forms.com/#start>
+> 2. donne **ton adresse e-mail** — c'est là que les messages arriveront
+> 3. si on te demande l'adresse du site, mets celle de ton site
+>    (`Settings → Pages` te la donne)
+> 4. tu reçois une clé par e-mail : une longue suite de lettres et de
+>    chiffres
+> 5. dans `config.toml`, colle-la entre les guillemets sous
+>    `[extra.contact.real]`
+>
+> **Dès que cette ligne est remplie, les messages t'arrivent** — pas
+> besoin d'attendre la mise en ligne. Tant qu'elle est vide, ils vont à
+> Bernardo, qui te les transmet.
+
 ---
 
 ## Étape 4 — publier

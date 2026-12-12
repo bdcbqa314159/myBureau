@@ -168,12 +168,17 @@ title  = "valentina for STUDIO S"
 [extra.contact]
 endpoint = "https://api.web3forms.com/submit"
 
+# WHICHEVER OF THESE TWO IS FILLED, and `live` does not come into it —
+# a key is an address, not a launch state. The real one wins when it is
+# set; the demo one is the fallback. See the note in templates/base.html
+# for what the old rule cost.
 [extra.contact.demo]
-# Bernardo's test key. Receives while live = false.
+# Bernardo's test key. The fallback, used while no real key is set.
 access_key = "fe39bfbb-f3bb-462f-ba55-136c9535b226"
 
 [extra.contact.real]
-# STUDIO S. Receives once live = true. Registered by her, to her address.
+# Registered by her, to her address. Fill this in and the form is hers
+# immediately — no need to wait for live = true.
 access_key = ""
 
 # ======================================================================
