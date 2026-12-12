@@ -2119,8 +2119,30 @@ def set_wallpaper(item: str, name: str, data: bytes) -> dict:
     tmp.write_bytes(data)
     os.replace(tmp, dest)
     moves.append({"from": "", "to": rel(dest)})
+    # AND A WALLPAPER IS MADE WEB-SIZED TOO, like a photograph.
+    #
+    # #189 taught `add_image` this and stopped there, so the one image
+    # on the site that covers the WHOLE SCREEN was the one nothing
+    # measured. The client dropped a wallpaper on her home desk and it
+    # went into her repository at **53 MB** — fifty-three — where it
+    # stays in the history for ever. The page itself was fine, which is
+    # what made it invisible: `section.html` serves a 2000px webp and
+    # `prune.py` drops the original from the deploy, so nothing on the
+    # site was slow and nothing was wrong except the repository she has
+    # to live with.
+    #
+    # Same ceiling, same reasons, same bin for the master — see
+    # web_sized, which also leaves a GIF alone and refuses to hand back
+    # anything heavier than it was given.
+    kept = web_sized(dest, ext)
+    if kept is not None:
+        moves.append({"from": "", "to": rel(kept)})
     record("set_wallpaper", [], moves)
-    return {"wallpaper": dest.name}
+    out = {"wallpaper": dest.name}
+    if kept is not None:
+        out["web"] = WEB_SIZE
+        out["kept"] = rel(kept)
+    return out
 
 
 def tidy_shots(item: str) -> dict:

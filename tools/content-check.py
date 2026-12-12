@@ -489,6 +489,17 @@ def case_wallpaper_lives_in_the_folder(d: pathlib.Path) -> list[tuple[str, bool]
     """
     photo = (ROOT / "kit" / "photos" / "01-landscape-1800x1200.jpg").read_bytes()
     other = (ROOT / "kit" / "wallpapers" / "wallpaper-calm-2000x1125.jpg").read_bytes()
+    # NOTHING ABOVE, BY CONSTRUCTION. One expectation below is about the
+    # drawn fallback a bureau gets when no wallpaper is declared
+    # anywhere above it — and the home desk is above everything. So the
+    # home wallpaper comes out of the scratch copy here.
+    #
+    # It used to depend on this repository's home desk simply not having
+    # one. The client dropped a wallpaper on hers, which is what the box
+    # is for, every bureau in her sandbox inherited it, and her deploy
+    # went red on a fallback she had never seen.
+    for stray in sorted((d / "content").glob("wallpaper.*")):
+        stray.unlink()
     # a brand new bureau, with nothing but a wallpaper dropped in
     p = d / "content" / "scenographie"
     p.mkdir()
@@ -542,8 +553,20 @@ def case_wallpaper_lives_in_the_folder(d: pathlib.Path) -> list[tuple[str, bool]
         ("and it serves BOTH languages, with nothing edited twice", fr == en),
         ("a bureau inside it inherits, rather than needing its own copy",
          wall("scenographie/dedans/index.html") == fr),
+        # THE FALLBACK, and the case has to CONSTRUCT the condition for
+        # it rather than hope the real tree still satisfies it.
+        #
+        # `nue` is a bureau with no wallpaper of its own, and the
+        # fallback only shows when nothing ABOVE it declares one either
+        # — so this quietly depended on the home desk having no
+        # wallpaper. The client dropped one on hers, every bureau in the
+        # sandbox inherited it, and her deploy went red on an
+        # expectation about a drawn fallback she had never seen. The
+        # home wallpaper is removed from the scratch copy above for
+        # exactly this line.
         ("a bureau with no wallpaper anywhere above it still is not black",
-         wall("nue/index.html").startswith("wall-home")),
+         wall("nue/index.html").startswith("wall-home"),
+         wall("nue/index.html")),
         # THE THREE BEHAVIOURS, named here because they drifted once:
         # the brief puts DA and graphic design together — "Page DA :
         # même concept que la page graphic design" — and both are
