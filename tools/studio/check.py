@@ -1950,6 +1950,22 @@ def web_size_cases(tmp: pathlib.Path) -> None:
     check("a GIF is never resampled, because a resampled GIF stops moving",
           (d / gif).read_bytes() == moving)
 
+    # ---- AND THE ONE IMAGE THAT COVERS THE WHOLE SCREEN -------------
+    #
+    # #189 taught `add_image` to make a photograph web-sized and
+    # stopped there, so the wallpaper — the largest picture on any page
+    # — was the one nothing measured. The client dropped one on her
+    # home desk and it entered her repository at **53 MB**, where it
+    # stays in the history for ever. Nothing on the site was wrong:
+    # `section.html` serves a 2000px webp and `prune.py` drops the
+    # original from the deploy, which is exactly why nobody noticed.
+    modest = (ROOT / "kit/wallpapers/wallpaper-calm-2000x1125.jpg").read_bytes()
+    wall = verbs.set_wallpaper(OURS, "fond.jpg", modest)
+    check("a wallpaper small enough is stored exactly as she gave it",
+          (tmp / OURS / wall["wallpaper"]).read_bytes() == modest
+          and "web" not in wall, str(wall))
+    verbs.undo()
+
     if not mac:
         return
 
@@ -1989,6 +2005,24 @@ def web_size_cases(tmp: pathlib.Path) -> None:
     # master never was.
     verbs.undo()
     check("Annuler still takes the photograph away", not f.exists())
+
+    # ---- the same, for the wallpaper --------------------------------
+    huge = tmp / "huge.png"
+    subprocess.run(["sips", "-Z", "6000",
+                    str(ROOT / "kit/wallpapers/wallpaper-calm-2000x1125.jpg"),
+                    "--out", str(huge)], capture_output=True)
+    big_wall = huge.read_bytes()
+    out_w = verbs.set_wallpaper(OURS, "fond.png", big_wall)
+    on_desk = tmp / OURS / out_w["wallpaper"]
+    check("a wallpaper too big for any screen is resampled too",
+          max(verbs.how_big(on_desk)) == verbs.WEB_SIZE,
+          str(verbs.how_big(on_desk)))
+    check("  and the master she dropped is in the bin, whole",
+          "kept" in out_w and (tmp / out_w["kept"]).read_bytes() == big_wall)
+    check("  and the answer says so, as it does for a photograph",
+          out_w.get("web") == verbs.WEB_SIZE, str(out_w))
+    verbs.undo()
+    check("  and Annuler takes the wallpaper away", not on_desk.exists())
 
 
 def affiche_cases(tmp: pathlib.Path) -> None:
