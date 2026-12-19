@@ -99,7 +99,15 @@
   --label-halo: 0 0 2px rgb(0 0 0 / .76), 0 1px 2px rgb(0 0 0 / .88);
   --icon-lift:  drop-shadow(0 1px 5px rgb(0 0 0 / .24));
 
-  --icon-w: clamp(5.5rem, 7.4vw, 9.5rem);
+  /* 15% OFF, AND SHE ASKED FOR IT. The desk read as crowded on her
+     own content: her folders are hers now, there are more of them than
+     the demo ships, and at 107px on a 1440px Mac they left too little
+     wallpaper between them. Every icon, not the folders alone — two
+     sizes on one desk is the thing #187 was opened to fix.
+
+     The floor moved with the rest, which is what let the two phone
+     overrides go: 4.75rem is below the 5rem they used to force. */
+  --icon-w: clamp(4.75rem, 6.3vw, 8rem);
   --pad:    clamp(0.75rem, 1.6vw, 1.6rem);
   --ease:   cubic-bezier(.22,.61,.36,1);
 }
@@ -237,9 +245,13 @@ a, button, summary { -webkit-tap-highlight-color: transparent; }
 /* A phone held sideways is about 390px tall. The bandeau takes a
    sixth of that, and a full-size icon with a two-line label takes half
    of what is left — so they end up flush against the bottom edge with
-   nowhere to go. Smaller icons, and the desk fits again. */
+   nowhere to go. Smaller icons, and the desk fits again.
+
+   THE ICON SIZE IS NO LONGER FORCED HERE. This forced 5rem back when
+   the clamp's floor was 5.5rem; the floor is 4.75rem now, so the
+   override only made icons BIGGER than the desk already wanted them —
+   it was working against its own comment. The label still shrinks. */
 @media (max-height: 30rem) {
-  :root { --icon-w: 5rem; }
   .icon { font-size: var(--f-1); }
 }
 
@@ -330,8 +342,6 @@ a, button, summary { -webkit-tap-highlight-color: transparent; }
 
   .desk.arranged { display: block; padding: 0; }
   .desk.arranged .icon { position: absolute; }
-
-  :root { --icon-w: 5rem; }
 
   .win-film { width: 94vw; }
   .credit { font-size: .64rem; }
