@@ -146,12 +146,28 @@
     {%- endif -%}
   {%- endfor -%}
   {%- if ic_first != "" -%}
-    {#- 360 wide covers the largest an icon is ever drawn, twice over for
-        a retina screen, and is a fraction of the photograph itself. -#}
-    {%- set thumb = resize_image(path=ic_first, width=360, op="fit_width", format="webp", quality=74) -%}
-    {%- set_global ic_pic = thumb.url -%}
     {%- set_global ic_photo = true -%}
     {%- set_global ic_shape = get_image_metadata(path=ic_first) -%}
+    {#- A GIF IS SERVED WHOLE, here as everywhere else. THIS BRANCH WAS
+        NAMED BY THE CASE THAT GUARDS THE OTHER ONE: "this works today
+        only because an icon SHE names is served through `get_url`,
+        while the first-photograph fallback goes through
+        `resize_image`". So a project whose only photograph was a GIF
+        wore a still of it on the desk and moved in the preview — the
+        same picture, two answers, and nothing said which was wanted.
+
+        Found by `a gif among her photographs moves` failing the first
+        time it was run, which is the only reason it is in this commit.
+
+        360 wide covers the largest an icon is ever drawn, twice over
+        for a retina screen, and is a fraction of the photograph
+        itself. -#}
+    {%- if ic_first | split(pat=".") | last | lower == "gif" -%}
+      {%- set_global ic_pic = get_url(path=ic_first) -%}
+    {%- else -%}
+      {%- set thumb = resize_image(path=ic_first, width=360, op="fit_width", format="webp", quality=74) -%}
+      {%- set_global ic_pic = thumb.url -%}
+    {%- endif -%}
   {%- endif -%}
 {%- endif -%}
 {#- Both of these are her saying so, and both win over the picture we

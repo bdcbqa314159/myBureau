@@ -60,8 +60,26 @@
       {% set alt = "" %}
       {% if section.extra.alt and section.extra.alt[file] %}{% set alt = section.extra.alt[file] %}{% endif %}
             {% set shape = get_image_metadata(path=asset) %}
-      {% set one = resize_image(path=asset, width=560, op="fit_width", format="webp", quality=74) %}
-      {% set two = resize_image(path=asset, width=1120, op="fit_width", format="webp", quality=74) %}
+      {#- A GIF IS SERVED WHOLE, which is the rule selection.html has
+          carried since the canvas was written and the one this path
+          never learnt. `resize_image` hands back a STILL, so a moving
+          picture she put in a gallery stopped moving — silently, and
+          the panel went on reporting "un GIF" because it had taken
+          one. Reported by her on 2026-12-19.
+
+          The decision to serve it rather than refuse it is Bernardo's
+          and is written out in selection.html: it keeps moving and she
+          pays for the bytes. look.py says when one is heavy. -#}
+      {%- set_global gr_src = "" -%}
+      {%- set_global gr_set = "" -%}
+      {%- if file | split(pat=".") | last | lower == "gif" -%}
+        {%- set_global gr_src = get_url(path=asset) -%}
+      {%- else -%}
+        {%- set one = resize_image(path=asset, width=560, op="fit_width", format="webp", quality=74) -%}
+        {%- set two = resize_image(path=asset, width=1120, op="fit_width", format="webp", quality=74) -%}
+        {%- set_global gr_src = one.url -%}
+        {%- set_global gr_set = one.url ~ " " ~ one.width ~ "w, " ~ two.url ~ " " ~ two.width ~ "w" -%}
+      {%- endif -%}
       {#- A photograph you can look at. Everything else on this site opens
           when you click it; until now the gallery was the one place where
           a picture did nothing at all.
@@ -87,9 +105,9 @@
       <a class="shot" href="#shot-{{ loop.index }}-{{ file | slugify }}"
          data-shot="{{ file }}"
          {%- if alt == "" %} aria-label="{{ file }}"{% endif %}>
-        <img src="{{ one.url }}"
-             srcset="{{ one.url }} {{ one.width }}w, {{ two.url }} {{ two.width }}w"
-             sizes="(max-width: 52rem) 50vw, 20vw"
+        <img src="{{ gr_src }}"
+             {%- if gr_set %} srcset="{{ gr_set }}"
+             sizes="(max-width: 52rem) 50vw, 20vw"{% endif %}
              width="{{ shape.width }}" height="{{ shape.height }}"
              alt="{{ alt }}" loading="lazy" decoding="async"></a>
     {% endif %}
@@ -140,11 +158,20 @@
     {%- if shape.width < 1600 -%}{%- set_global sh_base = shape.width -%}{%- endif -%}
     {%- set_global sh_top = 2400 -%}
     {%- if shape.width < 2400 -%}{%- set_global sh_top = shape.width -%}{%- endif -%}
-    {% set big = resize_image(path=asset, width=sh_base, op="fit_width", format="webp", quality=78) %}
+    {#- AND WHOLE IN THE VIEWER TOO — see the grid above. A GIF that
+        moves in the thumbnail and freezes when she clicks it would be
+        a stranger bug than the one she reported. -#}
+    {%- set_global sh_src = "" -%}
     {%- set_global sh_set = "" -%}
-    {%- if sh_top > sh_base -%}
-      {%- set full = resize_image(path=asset, width=sh_top, op="fit_width", format="webp", quality=78) -%}
-      {%- set_global sh_set = big.url ~ " " ~ big.width ~ "w, " ~ full.url ~ " " ~ full.width ~ "w" -%}
+    {%- if file | split(pat=".") | last | lower == "gif" -%}
+      {%- set_global sh_src = get_url(path=asset) -%}
+    {%- else -%}
+      {%- set big = resize_image(path=asset, width=sh_base, op="fit_width", format="webp", quality=78) -%}
+      {%- set_global sh_src = big.url -%}
+      {%- if sh_top > sh_base -%}
+        {%- set full = resize_image(path=asset, width=sh_top, op="fit_width", format="webp", quality=78) -%}
+        {%- set_global sh_set = big.url ~ " " ~ big.width ~ "w, " ~ full.url ~ " " ~ full.width ~ "w" -%}
+      {%- endif -%}
     {%- endif -%}
     <dialog class="win win-preview win-shot" id="shot-{{ loop.index }}-{{ file | slugify }}">
       {#- NO CLOSE BOX. It was the third way out of a window that
@@ -157,7 +184,7 @@
           same frameless picture the desks already open. -#}
       <div class="win-bar"><span>{{ file }}</span></div>
       <div class="win-body preview-body">
-        <img src="{{ big.url }}"
+        <img src="{{ sh_src }}"
              {%- if sh_set %} srcset="{{ sh_set }}" sizes="100vw"{% endif %}
              width="{{ shape.width }}" height="{{ shape.height }}"
              alt="{{ alt }}" loading="lazy" decoding="async">

@@ -2705,6 +2705,126 @@ def case_a_gif_she_made_loops(d: pathlib.Path) -> list[tuple[str, bool]]:
     ]
 
 
+def case_a_gif_among_her_photographs_moves(
+        d: pathlib.Path) -> list[tuple[str, bool]]:
+    """A GIF she puts among a project's photographs keeps moving.
+
+    THE SIBLING OF `an animated icon survives`, which predicted this
+    exact bug and guarded only the icon: "the day anyone routes icons
+    through the resizer for consistency, every animation on the site
+    becomes a still frame and nothing says so". It was the other way
+    round — the icon was careful and the four photograph paths were
+    not. `selection.html` had the rule and said so in a comment;
+    `page.html`, `gallery.html` and `_preview.html` sent every GIF
+    through `resize_image`, which hands back frame one.
+
+    Reported by her on 2026-12-19, against a GIF on a project page:
+    the panel took the file and answered "un GIF", and the page showed
+    a still of it. The panel was telling the truth.
+
+    WHAT IS ASSERTED is that the file is referenced directly and
+    nothing resized stands in for it, in every path that draws one of
+    her photographs. Whether it ANIMATES is the browser's business and
+    no check here can see it — the same honest limit the icon case
+    states.
+    """
+    proj = a_project(d, name="un-projet", photographs=1)
+    (proj / "02.gif").write_bytes(TINY_GIF)
+    gal = a_gallery(d, 2)
+    (gal / "03.gif").write_bytes(TINY_GIF)
+    # ONE PHOTOGRAPH, OR IT IS NOT A PREVIEW — _icon.html sends a folder
+    # of several to its page instead, so the project above has no
+    # preview dialog at all and the moving one needs a folder of its
+    # own. Found by this case failing, which is the point of it.
+    seule = a_project(d, name="un-projet-qui-bouge", photographs=0)
+    (seule / "01.gif").write_bytes(TINY_GIF)
+    ok, log = build(d)
+
+    on_the_page = page(d, "un-bureau/un-projet/index.html")
+    desk = page(d, "un-bureau/index.html")
+    grid = page(d, "une-galerie/index.html")
+
+    def tags(html: str, needle: str) -> list:
+        """Every <img> tag mentioning a file, src and srcset together."""
+        return [t for t in re.findall(r"<img[^>]*>", html) if needle in t]
+
+    def whole(html: str, needle: str) -> bool:
+        """Served as itself: at least one tag, every one of them naming
+        the file directly, none of them resized, and no second
+        candidate offered — there is one file and it is the whole of
+        it."""
+        found = tags(html, needle)
+        return bool(found) and all(
+            'src="' in t and needle in t and "webp" not in t
+            and "processed_images" not in t and "srcset" not in t
+            for t in found)
+
+    # THE TWO REGIONS of the desk that draw the moving project: the
+    # dialog the click opens, and the icon that opens it.
+    def region(pattern: str) -> str:
+        m = re.search(pattern, desk, re.S)
+        return m.group(0) if m else ""
+
+    dialog = region(r'<dialog class="win win-preview"[^>]*qui-bouge.*?</dialog>')
+    face = region(r'<a class="icon"[^>]*qui-bouge.*?</a>')
+
+    kept = d / "public" / "un-bureau" / "un-projet" / "02.gif"
+
+    return [
+        ("builds", ok, log[-400:]),
+        # THE PATH SHE REPORTED.
+        ("a gif among a project's photographs is served whole",
+         whole(on_the_page, "02.gif"), str(tags(on_the_page, "02.gif"))),
+        # AND THE OTHER THREE, because a rule that holds in one of four
+        # places is how this got here.
+        ("a gif in a gallery moves in the grid and in the viewer",
+         whole(grid, "03.gif") and len(tags(grid, "03.gif")) == 2,
+         str(tags(grid, "03.gif"))),
+        # TWO PICTURES OF THE SAME FILE SIT ON THAT DESK — the icon and
+        # the preview behind it — so each half is asked about its own
+        # region of the page. Read whole, a mutation in the preview
+        # failed the expectation NAMED FOR THE ICON, which is the kind
+        # of signal that sends the next reader to the wrong template.
+        ("a gif in the preview a desk opens moves too",
+         whole(dialog, "01.gif"), str(tags(dialog, "01.gif"))),
+        # THE FIFTH PATH, and this case is the only reason it was found:
+        # a project whose only photograph is a GIF is also wearing it as
+        # its FACE, through _icon.html's first-photograph fallback,
+        # which resized unconditionally. The desk showed a still and the
+        # preview behind it moved.
+        ("and a project wearing one as its face moves on the desk",
+         whole(face, "01.gif"), str(tags(face, "01.gif"))),
+        # AND THE THING THAT MUST NOT CHANGE: everything that is not a
+        # GIF still goes through the resizer. Serving her photographs
+        # whole would be a far worse bug than the one being fixed.
+        #
+        # ASKED WITHOUT A FILE NAME, because a resized picture does not
+        # carry one: `resize_image` hands back a hash under
+        # processed_images. So the question is the one that matters
+        # anyway — is any .jpg on this page being served as itself? The
+        # first version looked for "01.jpg" in an <img> tag and found
+        # nothing to judge, which passes as emptiness rather than
+        # failing as a fact.
+        ("the photograph beside it is still resized",
+         "webp" in on_the_page
+         and not re.search(r'src="[^"]*\.jpg"', on_the_page),
+         on_the_page[:0]),
+        ("and so are the gallery's",
+         "webp" in grid and not re.search(r'src="[^"]*\.jpg"', grid)),
+        # IT REACHES THE SITE AT ALL, and unaltered.
+        ("the gif arrives byte for byte", kept.exists()
+         and kept.read_bytes() == TINY_GIF),
+        # look.py is the other half of the decision: a GIF is served
+        # whole, so its weight is hers, and something has to say when
+        # it is heavy. It used to say so only for a canvas and a
+        # gallery, because those were the only two that served one
+        # whole.
+        ("look.py weighs a gif on a project page, not only in a gallery",
+         'template = "(selection|gallery)' not in
+         (ROOT / "tools" / "look.py").read_text(encoding="utf-8")),
+    ]
+
+
 def case_an_animated_icon_survives(d: pathlib.Path) -> list[tuple[str, bool]]:
     """A GIF dropped in as the icon reaches the desk untouched.
 
@@ -5032,6 +5152,8 @@ CASES = [
     ("look.py reads a composition", case_look_reads_a_composition),
     ("the form goes to whoever registered a key",
      case_the_form_goes_to_whoever_registered_a_key),
+    ("a gif among her photographs moves",
+     case_a_gif_among_her_photographs_moves),
 ]
 
 
