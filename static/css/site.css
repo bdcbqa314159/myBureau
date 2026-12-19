@@ -454,12 +454,14 @@ img.will-fade.is-in { opacity: 1; }
    her photographs, and a picture laid directly on another picture has
    nothing to tell the eye where one ends — the same problem the
    bandeau solves with a text shadow. It is the separation, and the
-   white was the frame. */
+   white was the frame.
+
+   IT IS NO LONGER A `box-shadow` — see `.icon:has(img.is-photo)`
+   below, which is where the separation now lives. */
 .icon img.is-photo {
   width: auto; max-width: 100%;
   max-height: var(--icon-w);
   margin-inline: auto;
-  box-shadow: 0 1px 3px rgb(0 0 0 / .34);
 }
 
 /* A FOLDER SHE DREW, drawn at the size ours are drawn at.
@@ -515,6 +517,38 @@ img.will-fade.is-in { opacity: 1; }
   will-change: transform;
   transition: filter .22s var(--ease), scale .22s var(--ease);
 }
+/* THE SEPARATION SHADOW, AND IT FOLLOWS HER ALPHA.
+
+   `box-shadow` is a BOX. The drawing rule above says so and goes
+   without one; this one carried one anyway, on the premise that a
+   photograph fills its own rectangle. It does not. Her portrait is a
+   cut-out — `sips -g hasAlpha` answers yes on every image she has
+   committed — so `about me.txt` wore a grey rectangle around nothing,
+   the exact thing #187 took off the folders. The demo cannot show it:
+   our `about.jpg` is a JPEG and has no alpha to follow.
+
+   A `drop-shadow` filter follows the alpha, and on an opaque
+   photograph it is the same shadow in the same place.
+
+   WHY IT OVERRIDES THE VARIABLE INSTEAD OF SETTING `filter`.
+   `.icon:has(img.is-photo)` is one class plus `:has()`, which takes the
+   specificity of its most specific argument — so it computes HIGHER
+   than `.icon:hover` and `.icon.dragging`, and a photograph icon would
+   have kept this resting shadow while being hovered and dragged. Those
+   two set `filter` directly; this sets what `filter` reads, so they
+   still win whatever order the rules are written in.
+
+   The two shadows are composed by hand because a filter list cannot be
+   appended to. `and the lift it composes onto is the one :root
+   declares` in tools/content-check.py asserts they have not drifted,
+   which is the only thing this duplication can get wrong. The label is
+   inside the filter as well; it already carries --label-halo and a
+   second tight edge on text does not show. */
+.icon:has(img.is-photo) {
+  --icon-lift: drop-shadow(0 1px 5px rgb(0 0 0 / .24))
+               drop-shadow(0 1px 3px rgb(0 0 0 / .34));
+}
+
 .icon:hover, .icon:focus-visible { scale: 1.045; }
 .icon:hover { filter: drop-shadow(0 4px 12px rgb(0 0 0 / .34)); }
 /* The wallpaper reaches pure white — measured rgb(255,255,255) in the

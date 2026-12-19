@@ -2410,6 +2410,15 @@ def case_a_phone_desk_is_not_a_file_list(d: pathlib.Path) -> list[tuple[str, boo
     staggered = [s for s, b in rules.items()
                  if ".desk .icon" in s and any("margin-top" in x for x in b)]
     narrow = [b for b in rules.get(".desk", []) if "grid-template-columns" in b]
+    # THE LIFT, AS `:root` DECLARES IT. `.icon:has(img.is-photo)` has to
+    # restate it in order to compose a second shadow onto it — a filter
+    # list cannot be appended to — so the one thing that can rot here
+    # is the two drifting apart. Whitespace normalised: the rule is
+    # written over two lines and `:root` over one.
+    m = re.search(r"--icon-lift:\s*([^;]+);", css)
+    base_lift = " ".join(m.group(1).split()) if m else ""
+    photo_lift = " ".join(
+        " ".join(rules.get(".icon:has(img.is-photo)", [])).split())
 
     return [
         ("builds", ok),
@@ -2434,7 +2443,16 @@ def case_a_phone_desk_is_not_a_file_list(d: pathlib.Path) -> list[tuple[str, boo
         # but it still has to be told apart from the wallpaper, which
         # is itself one of her photographs
         ("and is still separated from the wallpaper under it",
-         any("box-shadow" in b for b in rules.get(".icon img.is-photo", []))),
+         photo_lift.count("drop-shadow") == 2, photo_lift),
+        # A BOX SHADOW IS A BOX, and her photographs are cut-outs: every
+        # image she has committed answers yes to `sips -g hasAlpha`, so
+        # her portrait on `about me.txt` wore a grey rectangle around
+        # nothing. #187 took this off the drawings and left it here.
+        ("by a shadow that follows her alpha, not a rectangle around it",
+         not any("box-shadow" in b
+                 for b in rules.get(".icon img.is-photo", []))),
+        ("and the lift it composes onto is the one :root declares",
+         base_lift != "" and base_lift in photo_lift, photo_lift),
         # EVERY image she drops onto ANY desk, not just the one the
         # rule was written for. A first photograph, a cover she put on
         # a project, her portrait on about me.txt — all her work, all
