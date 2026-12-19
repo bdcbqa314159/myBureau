@@ -156,17 +156,24 @@ def main() -> int:
 
         # 3e. A MOVING PICTURE IS SERVED WHOLE, so its weight is hers.
         #
-        # The canvas and the gallery resize every photograph; a GIF is
-        # copied as it is, because resizing one hands back a still. That
-        # is the right answer and it has a price — nothing stands
-        # between her and a ten-megabyte page.
+        # Every photograph path resizes; a GIF is copied as it is,
+        # because resizing one hands back a still. That is the right
+        # answer and it has a price — nothing stands between her and a
+        # ten-megabyte page.
+        #
+        # NO LONGER ONLY THE CANVAS AND THE GALLERY. This named those
+        # two templates because they were the only two that served a
+        # GIF whole; a project's own page and the desk's preview were
+        # quietly handing back a still instead, so there was nothing to
+        # warn about. Now that all four keep it moving, all four can be
+        # heavy — and a page was where she put hers.
+        #
         # ONCE PER FOLDER, not once per language. This reads what is in
         # the folder rather than what the file says, and a page has one
         # content file per language — so it said the same thing twice,
         # under two names. The composition checks above are per file on
         # purpose: those two files can disagree with each other.
-        if re.search(r'template = "(selection|gallery)\.html"', fm) \
-                and md.stem in ("index", "_index"):
+        if md.stem in ("index", "_index"):
             for f in sorted(md.parent.iterdir()):
                 if f.is_file() and f.suffix.lower() == ".gif" \
                         and f.stem.lower() != "icon" \

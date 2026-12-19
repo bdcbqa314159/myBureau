@@ -148,11 +148,23 @@
       {% set alt = "" %}
       {% if w.extra.alt and w.extra.alt[file] %}{% set alt = w.extra.alt[file] %}{% endif %}
             {% set shape = get_image_metadata(path=asset) %}
-      {% set one = resize_image(path=asset, width=900, op="fit_width", format="webp", quality=78) %}
-      {% set two = resize_image(path=asset, width=1800, op="fit_width", format="webp", quality=78) %}
-      <figure class="proj-open"><img src="{{ one.url }}"
-          srcset="{{ one.url }} {{ one.width }}w, {{ two.url }} {{ two.width }}w"
-          sizes="100vw"
+      {#- A GIF IS SERVED WHOLE — see selection.html for the decision
+          and gallery.html for the rest of this rule. THIS IS THE PATH
+          SHE REPORTED: a GIF on a project's own page, which is the one
+          she reached for first because a page is what a Logofolio is. -#}
+      {%- set_global pj_src = "" -%}
+      {%- set_global pj_set = "" -%}
+      {%- if file | split(pat=".") | last | lower == "gif" -%}
+        {%- set_global pj_src = get_url(path=asset) -%}
+      {%- else -%}
+        {%- set one = resize_image(path=asset, width=900, op="fit_width", format="webp", quality=78) -%}
+        {%- set two = resize_image(path=asset, width=1800, op="fit_width", format="webp", quality=78) -%}
+        {%- set_global pj_src = one.url -%}
+        {%- set_global pj_set = one.url ~ " " ~ one.width ~ "w, " ~ two.url ~ " " ~ two.width ~ "w" -%}
+      {%- endif -%}
+      <figure class="proj-open"><img src="{{ pj_src }}"
+          {%- if pj_set %} srcset="{{ pj_set }}"
+          sizes="100vw"{% endif %}
           width="{{ shape.width }}" height="{{ shape.height }}" alt="{{ alt }}"
           decoding="async"
           {#- ONLY THE FIRST ONE IS URGENT. This branch was written for

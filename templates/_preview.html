@@ -113,16 +113,33 @@
         {%- if shape.width < 1100 -%}{%- set_global pv_base = shape.width -%}{%- endif -%}
         {%- set_global pv_top = 2400 -%}
         {%- if shape.width < 2400 -%}{%- set_global pv_top = shape.width -%}{%- endif -%}
-        {% set shown = resize_image(path=asset, width=pv_base, op="fit_width", format="webp", quality=78) %}
-        {#- the second file is only WRITTEN when it will be used: asking
-            for it unconditionally left eleven unused webps in the
-            gallery, one per portrait. -#}
+        {#- A GIF IS SERVED WHOLE — see selection.html for why, and
+            gallery.html for the rest of this rule.
+
+            THE BRANCH HAS TO WRAP THE CALL, not just the url it is
+            read from. The first attempt here left `resize_image`
+            where it was and only chose a different `src`; zola
+            collects image operations as they are ASKED FOR and runs
+            them at the end, so the still was still being made —
+            `Failed to process image … 01.gif`, with every expectation
+            about the markup passing. Asking and not using is still
+            asking. -#}
+        {%- set_global pv_src = "" -%}
         {%- set_global pv_set = "" -%}
-        {%- if pv_top > pv_base -%}
-          {%- set full = resize_image(path=asset, width=pv_top, op="fit_width", format="webp", quality=78) -%}
-          {%- set_global pv_set = shown.url ~ " " ~ shown.width ~ "w, " ~ full.url ~ " " ~ full.width ~ "w" -%}
+        {%- if file | split(pat=".") | last | lower == "gif" -%}
+          {%- set_global pv_src = get_url(path=asset) -%}
+        {%- else -%}
+          {%- set shown = resize_image(path=asset, width=pv_base, op="fit_width", format="webp", quality=78) -%}
+          {%- set_global pv_src = shown.url -%}
+          {#- the second file is only WRITTEN when it will be used:
+              asking for it unconditionally left eleven unused webps in
+              the gallery, one per portrait. -#}
+          {%- if pv_top > pv_base -%}
+            {%- set full = resize_image(path=asset, width=pv_top, op="fit_width", format="webp", quality=78) -%}
+            {%- set_global pv_set = shown.url ~ " " ~ shown.width ~ "w, " ~ full.url ~ " " ~ full.width ~ "w" -%}
+          {%- endif -%}
         {%- endif -%}
-        <img src="{{ shown.url }}"
+        <img src="{{ pv_src }}"
              {%- if pv_set %} srcset="{{ pv_set }}" sizes="100vw"{% endif %}
              width="{{ shape.width }}" height="{{ shape.height }}"
              alt="{{ alt }}" loading="lazy" decoding="async">
