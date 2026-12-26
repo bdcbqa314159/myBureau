@@ -4994,12 +4994,123 @@ def case_look_reads_a_composition(d: pathlib.Path) -> list[tuple[str, bool]]:
         # she can see it.
         ("and a GIF heavy enough to matter, since nothing resizes one",
          "lourd.gif" in said and "MB" in said, said[:400]),
+        # THE ADVICE IS A COMMAND, NOT AN IDEA. It used to read
+        # "tools/gif.py --width makes one", which was true of a GIF that
+        # does not exist yet and unusable for the one she is holding —
+        # that tool took photographs only. Both paths have to be in the
+        # line or she cannot paste it.
+        ("and the repair for it is a line she can paste",
+         "python3 tools/gif.py" in said
+         and "lourd-leger.gif" in said and "une-toile/lourd.gif" in said,
+         said[said.find("lourd.gif"):][:300]),
         # EVERY ONE OF THEM OFFERS THE REPAIR, which is look.py's shape:
         # the line under each one says what to do.
         ("each of them says what to do about it",
          said.count("fix:") >= 6, said[:200]),
         # AND IT STILL EXITS 0 — none of this stops the site working.
         ("and none of it is called an error", "stop the site working" in said),
+    ]
+
+
+def case_a_gif_she_already_has_can_be_made_lighter(
+        d: pathlib.Path) -> list[tuple[str, bool]]:
+    """`gif.shrink` makes a finished GIF lighter without restyling it.
+
+    THE ADVICE EXISTED BEFORE THE TOOL DID. look.py has been telling her
+    a heavy GIF is heavy and pointing at `tools/gif.py`, which took
+    PHOTOGRAPHS — so for the 34.9 MB file on her own site the advice
+    named a tool that could not read it. Her GIF is also the only
+    oversized thing a visitor downloads, because one is served whole so
+    it keeps moving while prune.py strips every other original.
+
+    WHAT MUST SURVIVE A SHRINK, and each of these is a way it has gone
+    wrong somewhere in this repo already:
+
+      the loop        a GIF written without NETSCAPE2.0 plays once and
+                      stops, and converters do it silently — this is
+                      what kit/wrong/plays-once.gif is kept for
+      the frames      scaling must not drop any; `--fps` is the only
+                      thing allowed to, and only when she asks
+      her timing      the source goes in as a VIDEO STREAM rather than
+                      as exploded frames, so its own per-frame delays
+                      come through. Reassembling through `make` would
+                      flatten them to one `delay` and quietly change
+                      the speed she drew it at
+
+    Frames are counted off the Graphic Control Extensions, in the same
+    spirit as `_gif_shape` and `loops`: three bytes of the format,
+    rather than a dependency.
+    """
+    if not gif.have_ffmpeg():
+        return [("ffmpeg is not on this machine, so the gif shrinker was"
+                 " NOT checked — everything else here was", True)]
+
+    def beats(p: pathlib.Path) -> int:
+        """How many frames, by its own Graphic Control Extensions."""
+        return p.read_bytes().count(b"\x21\xf9\x04")
+
+    big = d / "grande.gif"
+    gif.make(big, [ROOT / "kit/photos/01-landscape-1800x1200.jpg",
+                   ROOT / "kit/photos/07-busy-1600x1000.jpg",
+                   ROOT / "kit/photos/02-portrait-1200x1800.jpg"], width=400)
+    small = d / "petite.gif"
+    gif.shrink(small, big, width=120)
+
+    # FEWER FRAMES ONLY WHEN SHE ASKS. 3 frames at 1/0.7s apiece is a
+    # little over two seconds, so one per second keeps about two.
+    dropped = d / "moins.gif"
+    gif.shrink(dropped, big, width=120, fps=1)
+
+    # THE ONE KEPT ON THE WRONG SHELF: a GIF that plays once. A shrink
+    # writes `-loop 0`, so it comes back looping — worth knowing, since
+    # it means this repairs that defect rather than carrying it.
+    once = d / "reparee.gif"
+    gif.shrink(once, ROOT / "kit" / "wrong" / "plays-once.gif", width=120)
+
+    same = grew = not_a_gif = False
+    try:
+        gif.shrink(big, big, width=120)
+    except gif.Refused:
+        same = True
+    try:
+        # asking for 4000 from a 400-wide source: `scale` upsamples and
+        # the result is heavier than what it came from
+        gif.shrink(d / "pire.gif", big, width=4000)
+    except gif.Refused:
+        grew = True
+    try:
+        gif.shrink(d / "non.gif", ROOT / "kit/photos/01-landscape-1800x1200.jpg")
+    except gif.Refused:
+        not_a_gif = True
+
+    return [
+        ("a finished gif comes back lighter",
+         small.stat().st_size < big.stat().st_size,
+         "{} -> {}".format(big.stat().st_size, small.stat().st_size)),
+        ("at the width that was asked for",
+         gif._gif_shape(small)[0] == 120, str(gif._gif_shape(small))),
+        ("still looping, which is the whole of what makes it move",
+         gif.loops(small)),
+        # PRESERVED, not a number. This asserted `== 3` for three
+        # photographs and found 4: `make` names the last frame twice on
+        # purpose, so the final one does not flash past at the seam.
+        # What a shrink owes is whatever the source had, whatever that
+        # is — pinning the count was asserting a fact about `make`
+        # inside a case about `shrink`.
+        ("with every frame kept, because scaling is not editing",
+         beats(small) == beats(big) and beats(big) >= 3,
+         "{} vs {}".format(beats(small), beats(big))),
+        ("and --fps is the one thing that may drop them",
+         0 < beats(dropped) < beats(big), str(beats(dropped))),
+        # THE DEFECT THIS TOOL CANNOT PASS ON.
+        ("a gif that played once comes back in a loop", gif.loops(once)),
+        # AND THE THREE REFUSALS, each one a way to lose her only copy
+        # or to be told nothing went wrong when it did.
+        ("one file cannot be read and written at once", same),
+        ("a copy heavier than the original is refused, not written", grew),
+        ("and a photograph is not a gif to make lighter", not_a_gif),
+        ("nothing was left behind when it refused",
+         not (d / "pire.gif").exists() and not (d / "non.gif").exists()),
     ]
 
 
@@ -5154,6 +5265,8 @@ CASES = [
      case_the_form_goes_to_whoever_registered_a_key),
     ("a gif among her photographs moves",
      case_a_gif_among_her_photographs_moves),
+    ("a gif she already has can be made lighter",
+     case_a_gif_she_already_has_can_be_made_lighter),
 ]
 
 

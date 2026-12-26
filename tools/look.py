@@ -181,8 +181,19 @@ def main() -> int:
                     lines.append(f"{f.name} — {f.stat().st_size / 1048576:.1f} MB,"
                                  " and a GIF is served whole so it keeps moving:"
                                  " nothing resizes it")
-                    lines.append("   fix: fewer frames or a smaller one —"
-                                 " tools/gif.py --width makes one")
+                    # THE COMMAND, NOT THE IDEA. This said "tools/gif.py
+                    # --width makes one", which was true of a GIF that
+                    # does not exist yet and useless for the one in
+                    # front of her: that tool took PHOTOGRAPHS. It now
+                    # takes a finished GIF too, so the advice can be the
+                    # line she pastes — her own file, a name beside it,
+                    # and her 34.9 MB came back 5.4 MB with every frame.
+                    lighter = f.with_name(f.stem + "-leger" + f.suffix)
+                    lines.append("   fix: python3 tools/gif.py {} {}".format(
+                        lighter.relative_to(ROOT), f.relative_to(ROOT)))
+                    lines.append("        (--width 600 for lighter still,"
+                                 " --fps 2 to drop frames, which is the"
+                                 " bigger lever)")
 
         # 3. a wallpaper on the gallery -> the gallery is a dark room
         if 'template = "gallery.html"' in fm and re.search(r"^\s*wallpaper\s*=", fm, re.M):
