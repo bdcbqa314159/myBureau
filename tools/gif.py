@@ -4,12 +4,20 @@
     python3 tools/gif.py content/graphic-design/douze-regards/icon.gif \\
         content/graphic-design/douze-regards/01.jpg 02.jpg 03.jpg
 
+    python3 tools/gif.py content/.../10-leger.gif \\
+        content/.../10.gif --width 900
+
 WHAT IT IS FOR. A dense piece of work — a twenty-page dossier, a PDF —
 has nothing to show on a desk but a grey document symbol. A few of its
 pages looping say more than any icon could, and the click still opens
 the document. Drop the result in as `icon.gif` and the desk animates;
 nothing else has to change, because an icon she names is served whole
 rather than resized.
+
+AND SECOND, SHRINKING ONE SHE ALREADY HAS — the form above with a
+single `.gif` for input. `look.py` has been telling her a heavy GIF is
+heavy and pointing here, which was advice nobody could take: this took
+PHOTOGRAPHS and she had a finished GIF. See `shrink`.
 
 WHY FFMPEG AND NOT PYTHON. Reading a JPEG is the hard part, not writing
 a GIF, and there is no decoder in the standard library. ffmpeg is
@@ -41,6 +49,12 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 # plenty, and the guide says so to her.
 WIDTH = 280
 DELAY = 0.7
+
+# WHAT A PAGE DRAWS A PHOTOGRAPH AT, which is where a GIF among her
+# photographs sits — `page.html` serves 900 at 1x. The icon width above
+# is a stamp on a desk and far too small for one shown as work, so
+# shrinking defaults here and an icon asks for 280 by name.
+PAGE_WIDTH = 900
 
 
 class Refused(Exception):
@@ -158,6 +172,98 @@ def make(out: pathlib.Path, frames: list, width: int = WIDTH,
     return out
 
 
+def shrink(out: pathlib.Path, src: pathlib.Path, width: int = PAGE_WIDTH,
+           fps: "float | None" = None) -> pathlib.Path:
+    """Write `out` as a lighter copy of the GIF `src`.
+
+    WHY THIS EXISTS. `look.py` says a heavy GIF is heavy and pointed at
+    this tool — "fewer frames or a smaller one, tools/gif.py --width
+    makes one" — which neither she nor Bernardo could act on, because
+    `make` takes photographs and the thing in her hand is a finished
+    GIF. Hers is the case: 34.9 MB, 31 frames at 3200x2300, full
+    resolution every frame. It is also the ONLY oversized file on her
+    site a visitor downloads, because a GIF is served whole so it keeps
+    moving while `prune.py` strips every other original.
+
+    THE SOURCE GOES IN AS A VIDEO STREAM, NOT AS FRAMES. Exploding it
+    to PNGs and handing them to `make` would share more code and LOSE
+    THE TIMING: `make` gives every frame one `delay`, while a GIF
+    carries its own delay per frame. ffmpeg reading the GIF keeps them,
+    so a lighter copy plays at the speed she drew it.
+
+    Two passes, for the reason the module gives: one palette for the
+    whole animation, or it seethes.
+
+    FRAMES ARE THE BIGGER LEVER and `fps` is hers to ask for rather
+    than ours to apply — dropping frames changes the animation, where
+    scaling it does not. Her 31 frames at 900 wide come to 5.4 MB with
+    every one of them kept.
+
+    WRITTEN ASIDE AND MOVED IN. The result is checked before it lands:
+    a copy that grew, or one that came back without the loop block, is
+    refused rather than written over whatever `out` was.
+    """
+    if not have_ffmpeg():
+        raise Refused("ffmpeg n'est pas installé — c'est lui qui fabrique"
+                      " le GIF. Dans le Terminal : brew install ffmpeg")
+    src = pathlib.Path(src)
+    out = pathlib.Path(out)
+    if not src.is_file():
+        raise Refused("je ne trouve pas : {}".format(src))
+    if _gif_shape(src) == (0, 0):
+        raise Refused("ce n'est pas un GIF — pour fabriquer un GIF à partir"
+                      " de photographies, donne-les toutes.")
+    # READING AND WRITING ONE FILE AT ONCE gives ffmpeg a truncated
+    # source and her only copy for the result.
+    if src.resolve() == out.resolve():
+        raise Refused("donne un autre nom pour la copie allégée —"
+                      " celle-ci écraserait l'originale pendant la lecture.")
+    if width < 1:
+        raise Refused("une largeur est un nombre de pixels.")
+    if fps is not None and fps <= 0:
+        raise Refused("une animation a besoin d'au moins une image"
+                      " par seconde.")
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="mybureau-gif-") as tmp:
+        tmp = pathlib.Path(tmp)
+        palette = tmp / "palette.png"
+        landed = tmp / "out.gif"
+        chain = "scale={}:-1:flags=lanczos".format(width)
+        if fps is not None:
+            chain = "fps={},".format(fps) + chain
+        _run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(src),
+              "-vf", chain + ",palettegen=stats_mode=diff", "-y", str(palette)])
+        _run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(src),
+              "-i", str(palette),
+              "-lavfi", "[0:v]" + chain + "[x];[x][1:v]paletteuse=dither=bayer",
+              # 0 MEANS FOREVER, and TAKING IT OUT CHANGES NOTHING
+              # OBSERVABLE — measured, not assumed: ffmpeg's gif muxer
+              # already writes NETSCAPE2.0 with a count of 0 when
+              # nothing says otherwise. It stays because `-loop -1`
+              # writes no block at all, so this is the line that says
+              # which of the two we meant; the guard below is what
+              # actually catches it.
+              "-loop", "0",
+              "-y", str(landed)])
+        if not landed.is_file() or landed.stat().st_size == 0:
+            raise Refused("le GIF n'a pas été écrit.")
+        # THE WHOLE POINT, ASSERTED. The module exists partly because a
+        # converter hands back a GIF that plays once without saying so.
+        if not loops(landed):
+            raise Refused("la copie ne tourne pas en boucle — elle"
+                          " jouerait une fois puis s'arrêterait.")
+        if landed.stat().st_size >= src.stat().st_size:
+            raise Refused(
+                "la copie est plus lourde que l'originale"
+                " ({:.1f} Mo contre {:.1f} Mo) : demande une largeur plus"
+                " petite que {}.".format(landed.stat().st_size / 1048576,
+                                         src.stat().st_size / 1048576,
+                                         _gif_shape(src)[0]))
+        shutil.move(str(landed), str(out))
+    return out
+
+
 def _gif_shape(f: pathlib.Path) -> tuple:
     """(width, height) from a GIF's screen descriptor — little-endian,
     unlike every other header here, which is a fact about GIF."""
@@ -201,15 +307,43 @@ def loops(path: pathlib.Path) -> bool:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
+    ap = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out", help="the .gif to write")
-    ap.add_argument("frames", nargs="+", help="the images, in order")
-    ap.add_argument("--width", type=int, default=WIDTH)
+    ap.add_argument("frames", nargs="+",
+                    help="the images, in order — or ONE .gif to make lighter")
+    # NO DEFAULT HERE, because the right one depends on which job this
+    # is: 280 is a stamp on a desk, 900 is what a page draws a
+    # photograph at. Resolved per branch below rather than picking one
+    # and being wrong half the time.
+    ap.add_argument("--width", type=int, default=None,
+                    help="pixels wide (icon {}, page {})".format(
+                        WIDTH, PAGE_WIDTH))
     ap.add_argument("--delay", type=float, default=DELAY,
-                    help="seconds each image stays up")
+                    help="seconds each image stays up — making one only")
+    ap.add_argument("--fps", type=float, default=None,
+                    help="images per second — making lighter only, and the"
+                         " bigger lever of the two")
     a = ap.parse_args()
+
+    # ONE `.gif` IN IS THE OTHER JOB, and it is chosen by what she
+    # passed rather than by a flag she has to know about: handing this
+    # a finished GIF and meaning "assemble photographs" is not
+    # something anybody means.
+    src = pathlib.Path(a.frames[0])
+    lighter = len(a.frames) == 1 and src.suffix.lower() == ".gif"
     try:
-        out = make(pathlib.Path(a.out), a.frames, a.width, a.delay)
+        if lighter:
+            before = src.stat().st_size if src.is_file() else 0
+            out = shrink(pathlib.Path(a.out), src,
+                         a.width if a.width is not None else PAGE_WIDTH, a.fps)
+        else:
+            if a.fps is not None:
+                raise Refused("--fps n'allège qu'un GIF existant ; pour des"
+                              " photographies, c'est --delay.")
+            out = make(pathlib.Path(a.out), a.frames,
+                       a.width if a.width is not None else WIDTH, a.delay)
     except Refused as exc:
         print("\n  {}\n".format(exc), file=sys.stderr)
         return 1
@@ -217,9 +351,16 @@ def main() -> int:
     # for her: the first image chose it and the others were cropped to
     # it. Reading 280x187 back is how she knows which one led.
     w, h = _gif_shape(out)
-    print("\n  {} — {} images, {}x{}, {:.0f} KB, {}\n".format(
-        a.out, len(a.frames), w, h, out.stat().st_size / 1024,
-        "en boucle" if loops(out) else "SANS BOUCLE"))
+    if lighter:
+        # BOTH WEIGHTS, because the whole reason she ran this is the
+        # first number and the only proof it worked is the second.
+        print("\n  {} — {}x{}, {:.1f} Mo (l'originale : {:.1f} Mo), {}\n".format(
+            a.out, w, h, out.stat().st_size / 1048576, before / 1048576,
+            "en boucle" if loops(out) else "SANS BOUCLE"))
+    else:
+        print("\n  {} — {} images, {}x{}, {:.0f} KB, {}\n".format(
+            a.out, len(a.frames), w, h, out.stat().st_size / 1024,
+            "en boucle" if loops(out) else "SANS BOUCLE"))
     return 0
 
 
